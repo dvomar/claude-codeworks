@@ -1,14 +1,13 @@
 ---
 name: mdv-integration-proposal
-description: Produce a feature/integration design proposal in TWO self-contained HTML documents from one analysis — an internal management doc (code-grounded, file:line, scope/sizing, risks) and a customer-facing doc (business language, flow, no internals). Backed by multi-codebase discovery, direct code verification, business-decision clarification, and convention-fit architecture (+ PDF). Use when asked to design or propose an integration/feature architecture or flow for approval ("navrhni architekturu/flow", "návrh integrace", "podklad pro vedení", "návrh pro zákazníka", "design proposal").
+description: 'Feature or integration design proposal as TWO self-contained HTML documents from one analysis — an internal one for management (code-grounded, file:line, scope, risks) and a customer one (business language, flow, no internals), optionally as PDF. Use for "navrhni architekturu/flow", "návrh integrace", "podklad pro vedení", "návrh pro zákazníka", "design proposal".'
 user-invocable: true
-allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Agent, AskUserQuestion
 argument-hint: "<feature/integrace> [--target repo] [--refs cesty] [--dir path] [--lang cs|en]"
 ---
 
 # Skill: Integration / Feature Design Proposal
 
-Produces the kind of document `docs/integration-proposals/withdrawal-tukas/vyplata-hotovosti-tukas-navrh.html` is: a **decision-ready proposal** for a new feature or third-party integration, grounded in the actual codebase, suitable for management/stakeholder approval.
+Produces a **decision-ready proposal** for a new feature or third-party integration, grounded in the actual codebase, suitable for management/stakeholder approval.
 
 The value of such a document does **not** come from the HTML template — it comes from the **work done before** writing it: multi-codebase discovery, direct verification, and clarifying the decisions that change the design. The template only presents that work. Do the work; don't skip to the HTML.
 
@@ -89,7 +88,7 @@ Same discovery and design produce two audience-tuned files. **They share the fea
 | Rizika — mark **make-or-break** | ✅ | — |
 | Co ověříme před spuštěním (validation, business terms) | — | ✅ |
 | Návrh postupu (phases) | ◻ | ◻ |
-| Odhad pracnosti — delegate to `/mdv-task-estimate` | ◻ | ◻ (only as price, never sizing) |
+| Odhad pracnosti — not computed here: point the user to `/mdv-task-estimate`, which only the user can start | ◻ | ◻ (only as price, never sizing) |
 
 Drop sections that don't apply; never ship empty placeholders.
 
@@ -112,8 +111,7 @@ Drop sections that don't apply; never ship empty placeholders.
 
 ## References
 
-- **Internal gold standard** (completeness + code-grounding + decision framing): `docs/withdrawal-tukas/vyplata-hotovosti-tukas-navrh.html`
-- **Customer-structure reference** (spine, decision OK/error branches, actor legend, validation grid): `docs/raiffeisen-instant-qr/flow.html`
+- **Worked examples** (only in `cashmachine5be`): internal `docs/integration-proposals/withdrawal-tukas/vyplata-hotovosti-tukas-navrh-interni.html`, customer structure `docs/raiffeisen-instant-qr/flow.html`. Elsewhere the templates carry the same structure.
 - **Templates:** `templates/proposal-internal-template.html` · `templates/proposal-customer-template.html`
-- **Costing:** `/mdv-task-estimate` (its internal `-odhad` / client `-nabidka` split mirrors this skill's two-doc model) · **Discovery:** Explore agents, `/mdv-code-analyze-codebase` · **PDF:** `html-to-pdf` skill
+- **Costing:** `/mdv-task-estimate`, user-started (its internal `-odhad` / client `-nabidka` split mirrors this skill's two-doc model) · **Discovery:** Explore agents, `/mdv-code-analyze-codebase` · **PDF:** `/mdv-html-to-pdf`
 - Default reference repos: cm4be (legacy), cm2 (older) under `/Users/mw/Develop/Projects/Czech-Kiosk/`

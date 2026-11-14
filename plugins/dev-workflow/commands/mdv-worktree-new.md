@@ -1,6 +1,7 @@
 ---
 description: Create a new git worktree for a task with full setup — branch, dependencies, selective `.claude/` symlinks, CLAUDE.md overlay, and manifest tracking. Universal across projects via an optional `worktree-init.sh` hook.
 argument-hint: "<TASK-ID> <popis> [--base branch] [--offline] [--no-hook] [--no-deps]"
+disable-model-invocation: true
 ---
 
 Create a new git worktree for a task with full setup: branch, dependencies, selective `.claude/` symlinks, CLAUDE.md overlay, and manifest tracking. Universal across projects — picks up project-specific behavior via an optional `worktree-init.sh` hook.
@@ -24,11 +25,11 @@ Optional flags (parse out of `$ARGUMENTS`):
 ### 1. Resolve repository context
 
 ```bash
-MAIN_REPO=$(dirname "$(git rev-parse --git-common-dir)")
+MAIN_REPO=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
 PROJECT_NAME=$(basename "$MAIN_REPO")
 ```
 
-`git-common-dir` returns the **main repo's** `.git` even when invoked from inside a worktree — this is what makes the command re-entrant. NEVER use `git rev-parse --show-toplevel` here (it returns the current worktree, which may be a child worktree).
+`git-common-dir` returns the **main repo's** `.git` even when invoked from inside a worktree — this is what makes the command re-entrant. `--path-format=absolute` is required: in the main repo's root the plain form prints the relative `.git`, `dirname` turns that into `.`, and the worktree lands in a hidden `../.-<slug>`. NEVER use `git rev-parse --show-toplevel` here (it returns the current worktree, which may be a child worktree).
 
 ### 2. Determine BASE_BRANCH
 
@@ -381,7 +382,7 @@ bun run codegen
 
 ## Rules
 
-- Always derive `MAIN_REPO` from `git rev-parse --git-common-dir`. Never `--show-toplevel`.
+- Always derive `MAIN_REPO` from `git rev-parse --path-format=absolute --git-common-dir`. Never `--show-toplevel`.
 - Never `git pull` on the main repo. Always `git fetch` + create worktree from `origin/<base>`.
 - Pre-flight checks must fail-fast before any state mutation.
 - All manifest writes are atomic (write to `$MANIFEST.tmp`, then `mv`).

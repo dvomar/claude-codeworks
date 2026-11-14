@@ -1,6 +1,6 @@
 ---
 name: mdv-optimize-ui-ux
-description: 'Improve an interface that already exists — a screen, flow, form, navigation, header or dashboard whose code you can read. Analyzes the current implementation, researches current best practices (context7 + web), produces 3 genuinely different self-contained HTML proposals each covering desktop, tablet and mobile, compares them, recommends one and implements the chosen one. Use for "optimalizuj UI/UX", "předělej design", "navrhni jak vylepšit", "vytvoř návrhy", "3 návrhy", "udělej to hezčí/přehlednější", "improve the UX of X", "redesign the login/nav/dashboard" — and also when the user only names the annoyance ("tohle je nepřehledné", "nikdo to nenajde", "zalamuje se to") without saying design. Pick by input: an existing UI to improve → this skill; code with no usable UI yet → /mdv-code-design-ui-ux; a brief with no codebase → /mdv-frontend-design.'
+description: 'Improve an interface that already exists and whose code you can read — a screen, flow, form, navigation or dashboard. Researches current practice, produces 3 genuinely different HTML proposals (desktop, tablet, mobile), recommends one and implements it. Use for "optimalizuj UI/UX", "předělej design", "3 návrhy", "udělej to přehlednější", "tohle je nepřehledné", "nikdo to nenajde", "redesign the dashboard". Not for a single layout or wrapping bug — fix that directly with /mdv-responsive-ui. No usable UI yet → /mdv-code-design-ui-ux; a brief with no code → /mdv-frontend-design.'
 user-invocable: true
 ---
 
@@ -15,10 +15,12 @@ The value is **not** in the HTML. It is in (a) knowing exactly how the thing wor
 - "Optimalizuj UI a UX <čeho>" / "improve the UX of X"
 - "Navrhni 3 způsoby, jak vylepšit <prvek/tok>"
 - "Předělej <hlavičku / přihlašování / dashboard / formulář>"
-- The user only names the pain: "je to nepřehledné", "nikdo to nenajde", "na mobilu se to rozbije", "zalamuje se to"
+- The user only names the pain: "je to nepřehledné", "nikdo to nenajde"
 - A whole block: "projdi celou klientskou sekci a navrhni lepší UX"
 
-If the user wants a *brand-new* screen with no existing implementation, this skill still fits — step 1 just becomes "map the surrounding conventions" instead of "map the current implementation".
+Not this skill: a brand-new screen with nothing to improve (code behind it → `/mdv-code-design-ui-ux`, a brief
+only → `/mdv-frontend-design`), and a single layout or wrapping bug ("na mobilu se to rozbije", "zalamuje se
+to"), which is fixed directly under `/mdv-responsive-ui` — three proposals are the wrong tool for one line of CSS.
 
 ---
 
@@ -49,7 +51,7 @@ Do not design from vibes, and do not stop at generic advice either.
 - **context7** — for the *implementation* pattern: the accessible spec for the widget (W3C APG `/w3c/wai-aria-practices` for menu button, dialog, disclosure, combobox…), or the framework/library docs you'll build on. This is what keeps proposals implementable and accessible.
 - **web search** — for the *product* pattern: current UX guidance for this specific interaction (e.g. sign-out placement, form field order, destructive-action confirmation). Prefer sources with reasoning over listicles.
 
-Component and state rules — tables, inputs, dropdowns, avatars, calendar, radius, density, loading, real-data edge cases — are already written in `.claude/skills/mdv-code-design-ui-ux/references/design-system.md` and `patterns.md`. Read the part for the component you touch instead of re-deriving it.
+Component and state rules — tables, inputs, dropdowns, avatars, calendar, radius, density, loading, real-data edge cases — are already written in `${CLAUDE_SKILL_DIR}/../mdv-code-design-ui-ux/references/design-system.md` and `patterns.md`. Read the part for the component you touch instead of re-deriving it.
 
 Keep it to a few targeted queries. Fold the findings into the proposals as concrete rules (keyboard map, ARIA attributes, confirmation policy), not as a bibliography.
 

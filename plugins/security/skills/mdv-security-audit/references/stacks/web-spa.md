@@ -1,6 +1,6 @@
 # Stack checklist: web-spa
 
-Stack-specific deep-dive items. Subagents pull from here when `app_class = web-spa`. Generic focus-area checklists are in `agents/security-auditor.md`; this file lists patterns that **only** make sense for a pure client app with no backend in this repo.
+Stack-specific deep-dive items. Subagents pull from here when `app_class = web-spa`. Generic focus-area checklists are in the `security-auditor` agent (`.claude/agents/security-auditor.md`); this file lists patterns that **only** make sense for a pure client app with no backend in this repo.
 
 ## Frameworks covered
 

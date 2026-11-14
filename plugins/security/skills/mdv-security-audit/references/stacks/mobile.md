@@ -1,6 +1,6 @@
 # Stack checklist: mobile
 
-Stack-specific deep-dive items. Subagents pull from here when `app_class = mobile`. Generic focus-area checklists are in `agents/security-auditor.md`; this file lists patterns that **only** make sense for an app distributed through an app store.
+Stack-specific deep-dive items. Subagents pull from here when `app_class = mobile`. Generic focus-area checklists are in the `security-auditor` agent (`.claude/agents/security-auditor.md`); this file lists patterns that **only** make sense for an app distributed through an app store.
 
 ## Frameworks covered
 

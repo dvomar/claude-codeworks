@@ -1,6 +1,6 @@
 ---
 name: mdv-obsidian-project-depth
-description: 'Fáze 2 hloubkové analýzy projektu do Obsidian vaultu — JAK kritické cesty reálně fungují (sekvence, tok dat, blast radius), ne CO systém umí. Navazuje na fázi 1 (obsidian-project-scope): bere její kotvy, pustí hloubkové agenty na nosné cesty, ověří jejich tvrzení a zapíše toky do vaultu. Použij, když už existuje mapa z fáze 1 a chceš vystopovat konkrétní tok/mechanismus, zjistit skutečný dopad nálezu (co se stane, když vypálí), nebo ověřit, co je reálně nasazené. Spouštěj jako "/mdv-obsidian-project-depth", "fáze 2", "jak to reálně funguje", "vystopuj tok X", "jaký je blast radius toho nálezu", "co je reálně nasazené".'
+description: 'Fáze 2 analýzy projektu do Obsidian vaultu — JAK kritické cesty reálně fungují (sekvence, tok dat, blast radius), ne CO systém umí. Navazuje na mapu z fáze 1 (/mdv-obsidian-project-scope), ověřuje tvrzení agentů a zapisuje toky do vaultu. Použij pro "fáze 2", "jak to reálně funguje", "vystopuj tok X", "jaký je blast radius toho nálezu", "co je reálně nasazené".'
 ---
 
 # Obsidian Project Depth — fáze 2: jak to funguje
@@ -56,7 +56,7 @@ Malý projekt / jedna kotva → jeden agent, nedělej fan-out pro nic.
 Pusť **jednoho agenta na kotvu, všechny paralelně v jedné zprávě**.
 
 > [!important] `general-purpose`, ne `Explore`
-> Fáze 1 používá `Explore` (čte výřezy, hledá). Fáze 2 potřebuje **trasovat volací řetězce a číst celé soubory** — na to je `general-purpose` (subagent_type: `general-purpose`, `run_in_background: false`, ať máš všechny výsledky v jednom kole a můžeš je slepit). `Explore` na hloubku nestačí — vrátí výřezy, ne sekvenci.
+> Fáze 1 používá `Explore` (čte výřezy, hledá). Fáze 2 potřebuje **trasovat volací řetězce a číst celé soubory** — na to je `general-purpose` (subagent_type: `general-purpose`; čekej na všechny výsledky v jednom kole, ať je můžeš slepit). `Explore` na hloubku nestačí — vrátí výřezy, ne sekvenci.
 
 Do promptu každého agenta dej:
 
@@ -145,27 +145,8 @@ Stejný link-check jako fáze 1 — všechny wikilinky musí vést na existujíc
 existovat (tabulkový escape `\|` se odstraňuje, `[[...]]` v kódu se ignoruje, `[[#Nadpis]]` míří do téže noty):
 
 ```bash
-python3 - <<'EOF'
-import os, re, glob
-ROOT = "<vault>/<Projekt>"
-files = glob.glob(os.path.join(ROOT, "**", "*.md"), recursive=True)
-def body(f):
-    text = open(f, encoding="utf-8").read()
-    return re.sub(r"`[^`\n]*`", "", re.sub(r"```.*?```", "", text, flags=re.S))
-notes = {os.path.splitext(os.path.basename(f))[0]: body(f) for f in files}
-def headings(text):
-    return {re.sub(r"^#+\s+", "", l).strip() for l in text.splitlines() if re.match(r"#+\s", l)}
-broken = []
-for name, text in notes.items():
-    for raw in re.findall(r"\[\[(.+?)\]\]", text):
-        target, _, anchor = re.split(r"\\?\|", raw)[0].partition("#")
-        target = target.strip().rstrip("\\").strip() or name
-        anchor = anchor.split("#")[-1].strip()
-        if target not in notes or (anchor and not anchor.startswith("^") and anchor not in headings(notes[target])):
-            broken.append((name, raw))
-print(f"not: {len(files)}")
-print("ROZBITÉ:", broken or "žádné")
-EOF
+# Wikilinky musí vést na existující noty a odkazovaný nadpis musí existovat (pravidla v docstringu skriptu).
+python3 "${CLAUDE_SKILL_DIR}/../mdv-obsidian-project-scope/scripts/check_vault_links.py" "<vault>" "<Projekt>"
 ```
 
 Pak uživateli **řekni, co fáze 2 změnila** — hlavně přeřazení priorit (co bylo kritické a je latentní, co je naopak živé) a nové nálezy. To je to, za co si tenhle běh zaplatil.

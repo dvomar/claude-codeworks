@@ -2,7 +2,7 @@
 
 Read during Phase 6, **only when there is nothing to adopt.** Check in this order
 first: the repo's own tokens/component library/brand, then
-`.claude/knowledge/design-language.md` (written by a previous approved run). If either
+`docs/ui-ux/design-language.md` (written by a previous approved run). If either
 exists, adopt it and use this file only for the component specs in section 5. A second
 parallel system is a maintenance tax and a permanent source of inconsistency.
 

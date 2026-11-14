@@ -8,7 +8,7 @@ Both subagents (output) and orchestrator (final `findings.json`) use this schema
 {
   // Required
   "id": "string",                          // unique within this audit; subagents may use "<focus_area>-<n>", orchestrator reassigns to "F-001" sequence
-  "focus_area": "string",                  // one of the 19 focus areas
+  "focus_area": "string",                  // one of the 20 focus areas in references/focus-areas.md
   "title": "string",                       // short, specific. Bad: "auth issue". Good: "Service-menu password compared with == (timing attack)"
   "severity": "critical|high|medium|low|info",
   "confidence": "low|medium|high",         // low = likely needs runtime verification, medium = strong static signal, high = certain

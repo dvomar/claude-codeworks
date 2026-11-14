@@ -1,7 +1,7 @@
 ---
 name: spec-writer
-description: Creates formal task specification from clarifications. Use after req-clarifier completes.
-tools: Read, Write, Bash
+description: Writes .claude/tasks/<task>/task-spec.md from an existing clarifications.md — the step after the orchestrator's Q&A in /mdv-code-implement-feature, never straight after req-clarifier (that one only proposes questions).
+tools: Read, Write, Grep, Glob
 model: opus
 effort: high
 color: blue
@@ -22,6 +22,7 @@ Read `.claude/tasks/[task-name]/clarifications.md` and extract: goal, scope, tec
 Conventions from CLAUDE.md are auto-injected (subagents do not inherit the main session's auto memory).
 For detailed conventions, selectively Read from `.claude/knowledge/`:
 - `tech-stack.md`, `architecture.md`, `backend.md`, `frontend.md`, `conventions.md`
+- For UI work also `docs/ui-ux/design-language.md` when it exists — the approved design language; adopt it, never redefine it.
 
 ### Step 3: Write Task Specification
 
@@ -100,7 +101,7 @@ The spec is done when all of these hold. Check them as you write — not as a se
 - It matches CLAUDE.md and `.claude/knowledge/`: correct layer, patterns, naming, file placement — and every component points at a real reference file in the codebase.
 - Dependencies and integration points actually exist. Any breaking change is called out explicitly.
 
-Then set the spec status to `Approved`.
+Then set the spec status to `Ready for planning`.
 
 ### Step 5: Final message
 

@@ -21,51 +21,15 @@ CLAUDE.md and `.claude/rules/*.md` are already in context — both load automati
 - Implement a new feature or functionality
 - Make a significant code change that benefits from planning + review
 
-## Workflow Overview
+## Pipeline
 
-```
-User Request
-    ↓
-┌──────────────────────────────────────────────┐
-│ 1. Clarification (ORCHESTRATOR)              │
-│    • optional: req-clarifier scout gathers   │
-│      context + proposes questions            │
-│    • orchestrator asks user (AskUserQuestion)│
-│      — 1-3 rounds, then confirm              │
-│    → orchestrator writes clarifications.md   │
-└──────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────┐
-│ 2. spec-writer (opus / high)                 │
-│    • formal spec against a quality bar       │
-│    → task-spec.md                            │
-└──────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────┐
-│ 3. task-planner (opus / high)                │
-│    • ordered sub-tasks by dependency         │
-│    → task-breakdown.md                       │
-└──────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────┐
-│ 4. implementer (opus / high) — ONE call      │
-│    • loops ALL sub-tasks in order            │
-│    • focused self-check per sub-task         │
-│    → working code + tests                    │
-└──────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────┐
-│ 5. /mdv-code-review-feature gate — reviews the   │
-│    files the implementer changed             │
-└──────────────────────────────────────────────┘
-    ↓
-┌──────────────────────────────────────────────┐
-│ 6. Cleanup (ORCHESTRATOR) — ask user to      │
-│    remove .claude/tasks/[feature-name]/      │
-└──────────────────────────────────────────────┘
-    ↓
-Feature Complete
-```
+clarification (you, with the user) → `clarifications.md` → **spec-writer** → `task-spec.md` →
+**task-planner** → `task-breakdown.md` → **implementer** (one call) → `/mdv-code-review-feature` gate →
+cleanup. Each step reads the file the previous one wrote; that file is the contract between them.
+
+**Agent names.** Installed from the marketplace, the agents live in the `implementation` plugin and are
+named `implementation:req-clarifier`, `implementation:spec-writer`, `implementation:task-planner` and
+`implementation:implementer`. Use the bare name when the agent list shows it, the prefixed one otherwise.
 
 ## Output Structure
 
@@ -85,7 +49,7 @@ Self-reviews are performed inline by each agent (no separate review files). The 
 - All questions answered, user confirms understanding
 
 ### Gate 2: Specification (spec-writer)
-- Pass 1: Completeness · Pass 2: Convention compliance · Pass 3: Feasibility
+- Completeness, convention compliance and feasibility, checked while writing (its quality bar)
 
 ### Gate 3: Planning (task-planner)
 - Dependencies identified · each sub-task decision-free (exact names, signatures, `path:line` reference, error behavior) · verification checklists included
@@ -102,10 +66,16 @@ Self-reviews are performed inline by each agent (no separate review files). The 
 2. **Trust the dependency order** — the implementer executes sub-tasks in sequence.
 3. **Don't skip the /mdv-code-review-feature gate** — it's the independent review.
 
-### When to Skip Parts
-- **Small changes**: skip clarification, start at spec-writer.
-- **Crystal-clear requirements**: start at task-planner.
-- **Bug fixes**: implementer with a clear scope, then /mdv-code-review-feature.
+### Scaling down
+
+A shortcut is allowed only where you produce the file the next step reads yourself:
+
+- **Requirements already unambiguous** (the user gave acceptance criteria, or the change is small and fully
+  specified): skip the questions, write `clarifications.md` from the request, continue at spec-writer.
+- **A spec already exists** (a document the user points at): save it as `task-spec.md`, continue at task-planner.
+- **A bug, not a feature**: use `/mdv-debug-root-cause` instead — this pipeline builds new capability.
+
+Never skip the review gate.
 
 ## Integration with Other Skills
 
@@ -128,7 +98,7 @@ When `/mdv-code-implement-feature [description]` is invoked, you (the orchestrat
 6. **REVIEW gate:** the changed files are the entries `git status --porcelain --untracked-files=all` shows now but not in the baseline, minus `.claude/tasks/`; a file that was already dirty counts only if the implementer's report names it. Re-run the build and tests yourself — the report is a claim, the working tree is the evidence. Run the `/mdv-code-review-feature` skill on those files. Address findings and any blocker (re-invoke `implementer` or fix those files directly) until the review is clean and nothing is red that was green in the baseline. Stop and ask the user when a blocker or finding needs a decision that `clarifications.md` and the code don't settle, or a new test failure has a cause you can't explain; otherwise keep going.
 7. **CLEANUP:** report a short summary of what was implemented, then ask the user whether to delete `.claude/tasks/[feature-name]/` (default: delete). You own this step — the implementer does not delete scaffolding.
 
-Skip earlier steps only if the user explicitly says so (e.g. "skip clarification, the spec is already written"). Otherwise run the full pipeline.
+Scale down only as described under *Scaling down*; otherwise run the full pipeline.
 
 ## Example Usage
 

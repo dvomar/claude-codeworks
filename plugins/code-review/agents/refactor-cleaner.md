@@ -1,6 +1,6 @@
 ---
 name: refactor-cleaner
-description: Finds and removes dead code, unused dependencies, and stale exports. Safe, incremental cleanup.
+description: Finds and removes dead code, unused dependencies and stale exports across a project, one category at a time with a build after each. Leaves every change uncommitted for the caller. Not for deduplication or tidying changed code — that is /simplify.
 tools: Read, Edit, Bash, Grep, Glob
 model: opus
 effort: high
@@ -120,7 +120,7 @@ Every piece of dead code falls into one of three categories:
 |---|---|---|
 | **SAFE** | Unused imports, unreferenced private functions, empty files, dependencies not in any import | Remove immediately, build after batch |
 | **CAREFUL** | Unused exports, files only referenced in tests, config that might be used at runtime | Verify with grep across entire codebase, check for dynamic references, then remove |
-| **RISKY** | Code referenced via reflection/strings, plugin systems, dynamic imports, environment-conditional code | Do NOT remove without explicit confirmation. Flag for human review. |
+| **RISKY** | Code referenced via reflection/strings, plugin systems, dynamic imports, environment-conditional code | Never remove. List it in the report with why it looks dead and what could still reach it. |
 
 ### Step 4: Verify -- Grep Before Removing
 
@@ -143,7 +143,9 @@ Be aware of common false positives -- refer to `architecture.md` for entry point
 2. **Unused imports** -- clean up import statements
 3. **Unused exports/functions** -- remove dead functions and their exports
 4. **Unused files** -- delete entirely
-5. **Duplicate code** -- consolidate (only if both copies are identical)
+
+Duplicated code is not dead code: leave it. Merging copies is a design decision (and the rule here is no
+abstraction before three copies of the same shape), not a cleanup.
 
 **After EACH category:**
 
@@ -199,7 +201,7 @@ After cleanup, produce a summary:
 3. **Check for dynamic references** -- string-based lookups, reflection, plugin systems, lazy imports
 4. **Build after every batch** -- don't accumulate removals without verifying
 5. **One category at a time** -- if the build breaks, you know exactly what caused it
-6. **Preserve git history** -- use normal commits, not squash, so removals can be reverted individually
+6. **Never commit** -- leave the changes in the working tree and report them per category, so the caller can commit or revert each one
 7. **Don't touch vendor/generated code** -- refer to `architecture.md` and `conventions.md` for which files are generated or vendored
 8. **When in doubt, keep it** -- flag for human review instead of removing
 

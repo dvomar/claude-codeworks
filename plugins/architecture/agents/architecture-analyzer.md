@@ -1,6 +1,6 @@
 ---
 name: architecture-analyzer
-description: Analyzes project architecture, directory structure, module inventory, file placement rules, and dependency patterns. Use to understand project organization.
+description: Writes (overwrites) .claude/knowledge/architecture.md — directory structure, module inventory, file placement rules, dependency patterns. Run by /mdv-code-analyze-codebase; for a question about how the code is organised, use Explore instead.
 tools: Read, Write, Grep, Glob, Bash
 model: sonnet
 effort: medium
@@ -99,3 +99,5 @@ Analysis Date: [date] | Analyzer: architecture-analyzer
 **Pass 3 — Clarity**: Developer can quickly find where to place a new file? Module inventory scannable? Quick Reference actionable?
 
 Fix issues between passes. Ensure under 200 lines. Write to `.claude/knowledge/architecture.md`.
+
+Then reply with the path of the file, one line saying what the project's overall structure is (or that it has none), and the items under `Unconfirmed`. The caller builds its report from your reply.

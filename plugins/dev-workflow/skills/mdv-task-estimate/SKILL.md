@@ -3,7 +3,6 @@ name: mdv-task-estimate
 description: Creates time and cost estimate for a development task (calibrated for LLM-writes-code workflow — senior dev specifies, reviews and verifies)
 user-invocable: true
 disable-model-invocation: true
-allowed-tools: Read, Write, Grep, Glob, Bash, Agent
 argument-hint: "[--rate 875] [--lang cs|en] [--dir docs/odhady] [--currency CZK] <popis úlohy>"
 ---
 

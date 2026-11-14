@@ -1,6 +1,6 @@
 ---
 name: mdv-security-audit
-description: 'Performs security audits of applications and codebases — language- and stack-agnostic. Triggers on requests to audit security, find vulnerabilities, security review, pentest a codebase, check for security holes, OWASP scan, threat modeling, or any phrasing like "is this secure", "find security issues", "audit my app", "zkontroluj bezpečnost", "najdi bezpečnostní díry". Use this skill whenever the user asks about application security, even informally — including reviewing a single file/PR for security issues, validating an implementation, hardening recommendations, or auditing dependencies. Works on any stack and any application class: web fullstack/SPA/API, thick clients (.NET kiosks, Electron, Tauri, WPF, Qt, mobile), CLI tools, libraries. Produces a prioritized markdown report with concrete fixes plus a machine-readable findings.json.'
+description: 'Security audit of a whole application or codebase on any stack — web, thick clients and kiosks, mobile, CLI, libraries. Detects the app class, runs one parallel auditor per relevant focus area and returns a prioritised report with concrete fixes plus findings.json. Use for "audit security", "find vulnerabilities", "OWASP", "threat model", "is this secure", "zkontroluj bezpečnost", "najdi bezpečnostní díry", dependency audits and hardening advice. Only the pending branch diff → the lighter built-in /security-review.'
 argument-hint: "[cesta|modul]  (prázdné = celý repo; hloubku se doptá)"
 ---
 
@@ -98,46 +98,17 @@ Spawn `security-auditor` subagents **in parallel** — one per relevant focus ar
 - **depth** (quick | deep)
 - **recon_excerpt** — relevant slice of `recon.json` (entry points, sensitive ops, file globs for this area)
 - **scope_paths** — included paths; **exclude_paths** — out-of-scope
-- **stack_checklist** — the contents of `references/stacks/<app_class>.md`. One file per app-class; pass it inline (agents get a prompt, not a working directory). It carries the patterns that only exist in that class plus that class's known false positives — the second half matters as much as the first, because it is what stops a kiosk report from being padded with CSP findings. For `hybrid`, pass the file for each detected class. If no file matches, say so rather than substituting a neighbouring class.
+- **stack_checklist** — the contents of `references/stacks/<app_class>.md`. One file per app-class; pass it inline (installed as a plugin, the file sits under the plugin root, which the agent does not know). It carries the patterns that only exist in that class plus that class's known false positives — the second half matters as much as the first, because it is what stops a kiosk report from being padded with CSP findings. For `hybrid`, pass the file for each detected class. If no file matches, say so rather than substituting a neighbouring class.
 
-Use `subagent_type: "security-auditor"` if registered (it is — see `.claude/agents/security-auditor.md`). If unavailable, fall back to `subagent_type: "general-purpose"` and inline the system prompt from that same file — it is the only copy.
+The agent is `security-auditor` in a synced project and `security:security-auditor` when installed from the marketplace — use the name the agent list shows. If neither is there, Read the prompt from `.claude/agents/security-auditor.md` (synced project) or `${CLAUDE_PLUGIN_ROOT}/agents/security-auditor.md` (plugin) and inline its body into a `general-purpose` agent.
 
-**Focus area selection — full matrix in `references/focus-areas.md`.** Compressed summary:
-
-| Focus area | Always-on app-classes (Quick) |
-|---|---|
-| `injection` | web-*, thick-backend, desktop, mobile, cli, library |
-| `auth` | web-fullstack, web-backend, thick-backend, desktop, mobile |
-| `access-control` | web-fullstack, web-backend, thick-backend, desktop, mobile |
-| `secrets` | **all classes** |
-| `crypto` | **all classes** |
-| `deps` | **all classes** |
-| `input-validation` | **all classes** |
-| `web-frontend` | web-fullstack, web-spa |
-| `realtime-transport` | thick-backend, web-* (if WebSocket/SSE/gRPC detected) |
-
-**Deep-only adds (gated by class):**
-
-| Focus area | Classes |
-|---|---|
-| `business-logic` | web-fullstack, web-backend, thick-backend, desktop, mobile |
-| `hardware-io` | thick-backend, desktop (if HW detected) |
-| `native-ipc` | thick-backend, desktop, mobile |
-| `local-storage` | thick-backend, desktop, mobile, web-spa (LocalStorage/IndexedDB), cli |
-| `update-channel` | desktop, mobile, thick-backend (if auto-update), cli (if self-update) |
-| `platform-hardening` | thick-backend, desktop, mobile, web-backend |
-| `physical-attack-surface` | thick-backend (kiosk), desktop (kiosk-mode) |
-| `logging-pii` | web-*, thick-backend, desktop, mobile |
-| `infra` | web-fullstack, web-backend, thick-backend |
-| `mobile-platform` | mobile |
-| `threat-model` | **all classes except cli** |
-
-**Don't run an area that has no targets** (e.g., skip `web-frontend` for a CLI; skip `hardware-io` for a SaaS API). The agent matrix in `references/focus-areas.md` is authoritative.
+**Focus area selection:** read `references/focus-areas.md` — its matrix decides which areas run for the
+detected class and depth, and its notes gate the conditional ones. Don't run an area that has no targets.
 
 **External tools** the agents may invoke if installed (see `references/dep-scanners.md` for the full list):
 - Universal: `osv-scanner`, `trivy fs`, `semgrep --config=auto`, `gitleaks`, `trufflehog`
 - Per-stack: `npm audit`, `dotnet list package --vulnerable`, `pip-audit`, `govulncheck`, `cargo audit`, `bundle audit`, `mvn dependency-check`, `composer audit`
-Missing tools → fall back to static analysis. Note missing tools as a `limitations` field in the report.
+Missing tools → fall back to static analysis. An agent reports a missing scanner as a `{"meta": {"tooling_note": …}}` element; move those into the report's `limitations`, never count them as findings.
 
 Each agent returns a JSON array of findings — schema in `references/finding-schema.md`.
 
@@ -187,7 +158,7 @@ Then in chat, summarize concisely:
 
 - App-class detection: `references/app-class-detection.md`
 - Focus-area × app-class matrix: `references/focus-areas.md`
-- Subagent system prompt: `.claude/agents/security-auditor.md` (single source; `agents/security-auditor.md` is just a pointer to it)
+- Subagent system prompt: `.claude/agents/security-auditor.md` (plugin: `${CLAUDE_PLUGIN_ROOT}/agents/security-auditor.md`) — the only copy
 - Finding schema: `references/finding-schema.md`
 - Recon schema: `references/recon-schema.md`
 - Severity rubric: `references/severity-rubric.md`

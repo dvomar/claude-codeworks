@@ -1,6 +1,6 @@
 ---
 name: backend-analyzer
-description: Analyzes server-side patterns - API routes, data access, auth, validation, error handling, middleware. Use to understand backend conventions.
+description: Writes (overwrites) .claude/knowledge/backend.md — API routes, data access, auth, validation, error handling, middleware. Run by /mdv-code-analyze-codebase; for a question about the backend, use Explore instead.
 tools: Read, Write, Grep, Glob, Bash
 model: sonnet
 effort: medium
@@ -96,3 +96,7 @@ Analysis Date: [date] | Analyzer: backend-analyzer
 The report is done when every pattern area is covered (API, data access, auth, validation, error handling, middleware) or listed under Unconfirmed, every claim cites a path you actually read, there are no code blocks, and an agent can pick the pattern for a new API route without opening the source. Keep it under 250 lines.
 
 Write to `.claude/knowledge/backend.md`.
+
+No server-side code in the repository: still write the file — the header plus `Not applicable: <where you looked>` — because the caller requires all five files to exist.
+
+Then reply with the path of the file, one line saying what the project's backend stack is (or that it has none), and the items under `Unconfirmed`. The caller builds its report from your reply.

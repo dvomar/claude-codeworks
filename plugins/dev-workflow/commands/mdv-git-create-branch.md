@@ -1,6 +1,7 @@
 ---
 description: Create a new git branch from the current branch based on the task description provided as argument.
 argument-hint: "<popis úlohy>"
+disable-model-invocation: true
 ---
 
 Create a new git branch from the current branch based on the task description provided as argument.

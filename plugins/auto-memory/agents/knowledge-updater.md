@@ -40,7 +40,7 @@ Note their structure (tables, sections) — you'll be appending or modifying ent
 
 For each file in the dirty list:
 
-1. Read the file.
+1. Read the file. A path that no longer exists was deleted or renamed: treat it as a removal, which matters to `architecture.md` only.
 2. Decide which knowledge area(s) it potentially affects:
 
 | Signal in source file | Affects knowledge file |
@@ -71,7 +71,7 @@ Clear the dirty list ONLY when one of these is true:
 - All identified updates succeeded (every Edit returned without error)
 - No updates were needed (every dirty file classified as "no architectural change")
 
-If any Edit failed, do NOT clear — leave the failed entries so the next session retries them. Optionally, write the surviving (failed) paths back to the dirty list, removing only successfully-processed ones.
+If any Edit failed, do NOT clear — leave the failed entries so the next session retries them. You may rewrite the list to hold only those paths (`printf '%s\n' <paths> > "$PROJECT_DIR/.claude/.knowledge-dirty.txt"`); you have no Write tool.
 
 On full success or no-updates-needed:
 
@@ -83,13 +83,13 @@ On partial failure: report which files failed and leave the dirty list with thos
 
 ### Step 6: Report
 
-Output to stdout:
+Your final message:
 
 ```
 Reviewed N source files.
 Updated knowledge files: [list, or "none"]
 Skipped (no architectural change): [count]
-Cleared dirty list.
+Dirty list cleared: yes | no (N paths left)
 ```
 
 ## When NOT to update

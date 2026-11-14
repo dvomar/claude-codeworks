@@ -1,92 +1,63 @@
 ---
 name: mdv-git-prepare-commit
-description: Unstage all files, stage only implementation-relevant changes, and generate a concise English commit title.
+description: Stage only the changes that belong to the current piece of work and propose a Conventional Commits title for them — keeps whatever you already staged by hand, never commits.
+disable-model-invocation: true
 ---
 
 # Prepare Commit
 
-Prepares a clean, focused commit by staging only relevant implementation files and proposing a Conventional Commits title.
+Prepares a focused commit: stages the files that belong to the current implementation or fix and proposes
+a title. The user commits.
 
-## Process
-
-Follow these steps in order:
-
-### 1. Clear staging area
+## 1. Respect what is already staged
 
 ```bash
-git reset HEAD
+git diff --cached --name-only
 ```
 
-### 2. Analyze working tree changes
+Anything already staged was staged on purpose — often hunk by hunk with `git add -p`, which unstaging would
+destroy. Never run `git reset`, `git restore --staged` or anything else that unstages. If the index is not
+empty, treat it as the user's selection: only report other changed files that look like they belong to the
+same work, and propose the title for what is staged.
 
-Run `git status` and `git diff` to see all modified, added, and untracked files.
+## 2. Analyze the working tree
 
-### 3. Read recent commit history
+`git status` and `git diff`: modified, added and untracked files.
+
+## 3. Read the commit conventions
 
 ```bash
 git log --oneline -10
+ls commitlint.config.* .commitlintrc* 2>/dev/null
 ```
 
-Use this to match the repository's commit message style and conventions.
+A commitlint config decides the allowed types and the minimum subject length; read it when it exists. A
+project `CLAUDE.md` (already in context) may set the commit language or scope rules — it wins.
 
-### 4. Identify relevant files
+## 4. Pick the files (only when nothing was staged)
 
-From the working tree changes, determine which files belong to the current implementation or fix.
-
-**Always exclude** (unless user explicitly asks to include them):
-- `.claude/` directory
-- `docs/` directory
-- `scripts/` directory
-- `implementation_plans/` directory
-- `REPORT-*` files
-- `debug-*` files
-- `*.md` files in the repository root (except source code documentation that is part of the feature)
-- `*.txt` files in the repository root
-
-**Always include**:
-- Source code changes (`.cs`, `.ts`, `.js`, `.json` config changes tied to the feature)
-- Migration files related to the implementation
-- Test files related to the implementation
-- Validator, converter, and service files that are part of the feature
-
-Use judgment: if a file change is clearly unrelated to the main body of work, exclude it.
-
-### 5. Stage relevant files
+Stage what belongs to the change: source, tests, migrations, configuration and documentation the change
+needs. Leave out what does not: scratch notes, `REPORT-*`, `debug-*`, local plans, unrelated edits that
+happen to be in the tree. Judge each file by what it contains, not by its folder — in some repositories
+`.claude/`, `docs/` or `scripts/` *is* the product.
 
 ```bash
 git add <file1> <file2> ...
 ```
 
-Stage only the identified relevant files by name. Never use `git add -A` or `git add .`.
+By name only — never `git add -A` or `git add .`. Unsure whether a file belongs: leave it unstaged and list it.
 
-### 6. Show staged changes
+## 5. Propose the title
 
-```bash
-git diff --staged --stat
-```
+`git diff --staged --stat`, then a title from the staged diff:
 
-Display this for user review.
+- `type(scope): subject` — type from the commitlint config, else `feat | fix | refactor | perf | test | docs | chore | ci | build`;
+  scope = the area touched, optional.
+- Subject in lowercase imperative, no trailing period, says what changes for the user or system, not which
+  file was edited. About 72 characters at most.
+- Title only: no body, no `Co-Authored-By`, no mention of AI.
 
-### 7. Generate commit title
+## 6. Present and stop
 
-Create a short, concise English commit title following Conventional Commits format:
-- Prefix: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`, etc.
-- Max ~72 characters
-- Describes the **what** and **why** based on the actual staged diff content
-- No `Co-Authored-By` lines, no AI mentions, no Claude references
-
-### 8. Present results
-
-Display:
-- List of staged files
-- List of excluded files (and why)
-- Proposed commit title
-
-Then **stop**. Do NOT create the commit. The user will confirm, adjust, or ask for changes.
-
-## Rules
-
-- Never auto-commit. Only prepare the staging area and propose a title.
-- Never stage files from the exclusion list unless the user explicitly requests it.
-- If there are no relevant changes to stage, report that clearly and stop.
-- If unsure whether a file is relevant, leave it unstaged and list it under the excluded files with the reason — the user reviews the staging area at the end anyway.
+Show the staged files, the files left out (each with the reason) and the proposed title. Do not commit — the
+user confirms, adjusts or asks for changes.

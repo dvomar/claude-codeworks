@@ -17,7 +17,7 @@ List all git worktrees managed by `/mdv-worktree-new`. Joins the manifest (`.cla
 ### 1. Resolve main repo and manifest
 
 ```bash
-MAIN_REPO=$(dirname "$(git rev-parse --git-common-dir)")
+MAIN_REPO=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
 MANIFEST="$MAIN_REPO/.claude/worktrees.json"
 ```
 
@@ -57,10 +57,10 @@ Path comparison must canonicalize first (resolve symlinks, normalize trailing sl
 
 ### 5. Compute live status
 
-For each `active` entry:
+For each `active` entry, with its `path` in `WT_PATH` (not `path`, which zsh ties to `PATH`):
 
 ```bash
-DIRTY=$(git -C "$path" status --porcelain | wc -l | tr -d ' ')
+DIRTY=$(git -C "$WT_PATH" status --porcelain | wc -l | tr -d ' ')
 ```
 
 - 0 → `clean`

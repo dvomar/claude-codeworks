@@ -5,7 +5,6 @@ Architecture and codebase analysis toolkit. Generates a complete knowledge base 
 ## What's included
 
 ### Agents
-- **architect** — Makes design decisions, evaluates trade-offs, prevents over-engineering
 - **architecture-analyzer** — Analyzes project architecture, directory structure, and dependencies
 - **tech-stack-analyzer** — Detects all frameworks, libraries, and their versions
 - **conventions-analyzer** — Extracts naming, formatting, imports, and coding conventions

@@ -1,6 +1,7 @@
 ---
 name: mdv-wrap-session
 description: End-of-session wrap-up. Reviews the live conversation for what is worth persisting and routes it — a shared convention or pitfall becomes a rule in .claude/rules/, anything personal or one-off becomes a memory — then updates .claude/knowledge/ for files changed this session and keeps the Obsidian vault (capabilities + open defects) current. Run manually right before /clear or /exit.
+disable-model-invocation: true
 ---
 
 # Wrap Session
@@ -8,6 +9,8 @@ description: End-of-session wrap-up. Reviews the live conversation for what is w
 Captures everything worth persisting from the current session **before** you clear or exit.
 
 Run this in the live session (not headless): it already has the full conversation in context and writes with normal interactive permissions — so it's smarter and cheaper than spawning headless agents on every exit.
+
+**It does not ask.** Running it is the decision to save: every candidate that passes the routing rules below is written, and the final summary lists every file touched so anything unwanted can be reverted. Ask only when a candidate contradicts something the user decided themselves (a rule or memory written from their own words) and this session does not settle which one holds — then ask about that one item, in one question, after writing everything else.
 
 ## When to use
 
@@ -20,7 +23,7 @@ Before you write anything, know which layer a fact belongs to. Writing the same 
 
 | Layer | Written for | Owns |
 |---|---|---|
-| **`.claude/rules/*.md`** | **the team** — in git, loaded every session | hand-written rules, conventions and pitfalls that hold for anyone working here |
+| **`.claude/rules/*.md`** | **anyone working here** — loaded every session | hand-written rules, conventions and pitfalls that hold for anyone working on this project |
 | **auto-memory** (`~/.claude/projects/<proj>/memory/`) | **you, on this machine** — reloaded every session | personal and one-off: preferences, who/why behind the work, pointers to external systems |
 | **`.claude/knowledge/*.md`** | **the agent writing code** | analyzer output: conventions, architecture, where things go |
 | **Obsidian vault** (`<vault>/<Project>/`) | **humans** | what the system can do (`Sekce/`) and what's broken (`Nálezy/`) |
@@ -28,7 +31,7 @@ Before you write anything, know which layer a fact belongs to. Writing the same 
 Two boundaries decide almost every candidate.
 
 **Shared or personal?** A correction that would apply to a teammate doing the same task
-is a rule — it goes in `.claude/rules/`, in git, written for someone else. A correction
+is a rule — it goes in `.claude/rules/`, written for someone else. A correction
 that is about you, this machine, or this one occasion is a memory. "Validators go in
 `businessLayer/validators/`" is a rule. "Mirek prefers the summary in Czech" is a memory.
 When a thing is genuinely both, write the rule and let memory hold nothing.
@@ -39,57 +42,59 @@ When a thing is genuinely both, write the rule and let memory hold nothing.
 
 Run the three passes in order. Any pass may be a no-op — that's fine, say so and move on.
 
+**First, snapshot the dirty list.** Read `.claude/.knowledge-dirty.txt` (project root) once and keep the paths. Pass 2 clears the file, and Pass 3 needs the same list afterwards — reading it again there finds it empty.
+
 ### Pass 1 — Rules and memory (runs inline, in this session)
 
 You already lived this conversation, so review it directly — don't delegate this to a subagent that would only re-read a transcript from disk.
 
-1. Load the authoritative rules: read the `# auto memory` section of `~/.claude/CLAUDE.md` (types, when-to-save, what-NOT-to-save, body structure). Your system prompt already contains these — re-skim them.
+1. The memory rules (types, what not to save, file format, the `MEMORY.md` index) are in your system prompt — follow them.
 2. Read the existing `MEMORY.md` index in your auto-memory directory to avoid duplicates.
 3. Review **this session's** conversation for candidates, and route each one:
    - **A convention, pitfall or working rule a teammate would need** → `.claude/rules/`.
      Change the specific rule that is now wrong rather than appending a conflicting one,
      and delete rules that no longer hold. One topic per file; a rule that only applies
      to some files gets `paths:` frontmatter so it does not cost context everywhere.
-     `.claude/rules/` is in git — write it for the next person, not for yourself.
+     Write it for the next person, not for yourself.
    - **feedback** — corrections the user gave ("don't…", "stop…") or approaches they
      validated. Shared → a rule. About you or this occasion → memory.
    - **project** — decisions, deadlines, who/why behind the work, not derivable from code or git → memory.
    - **user** — role, expertise, preferences revealed this session → memory.
    - **reference** — pointers to external systems (Linear, Slack, dashboards, URLs) → memory.
-   - Skip anything ephemeral, code-derivable, or already in CLAUDE.md. When unsure, skip.
+   - Skip anything ephemeral, code-derivable, or already in CLAUDE.md. Unsure whether a
+     decision or fact is worth keeping: keep it as a memory — deleting one later is cheap,
+     a lost decision is not.
    - **A candidate that is really an open defect ("X is broken", "Y is unfixed", "⚠️ OPEN…") is neither a rule nor a memory — hand it to Pass 3.** Memory may keep the mechanics (how it works, why it's tricky) plus a `→ vault CM5-0XX` pointer, but the defect's *status* belongs in exactly one place: the vault.
-4. If there are candidates, present them as a short numbered list, each marked **rule** or
-   **memory**, and ask which to save (the user may edit, reject, or move one to the other
-   layer). Write the accepted rules into `.claude/rules/`, and the accepted memories as a
-   memory file plus its line in `MEMORY.md`, following the format in the auto-memory spec.
+4. Write every candidate: rules into `.claude/rules/`, memories as a memory file plus its
+   line in `MEMORY.md`. Update an existing file rather than adding a near-duplicate.
 5. If there are none, say "Nothing worth persisting this session" and move on.
-6. Say in your final summary which rules you changed. A rules file edited silently is
-   worse than one not edited at all — it is in git, and someone will review it.
+6. List in the final summary every rule and memory file you created, changed or deleted,
+   one line each with what changed — that list is the user's review.
 
 ### Pass 2 — Knowledge (delegate to the knowledge-updater agent)
 
 The dirty list at `.claude/.knowledge-dirty.txt` tracks source files edited this session (populated by the PostToolUse hook). Updating `.claude/knowledge/*.md` needs reading those files + the knowledge docs — keep that out of the main context by delegating.
 
-1. Check `.claude/.knowledge-dirty.txt`. If it's missing or empty → "No files pending knowledge update" and skip this pass.
+1. Use the snapshot. If it is empty → "No files pending knowledge update" and skip this pass.
 2. If it has entries, launch the **knowledge-updater** agent via the Agent tool with a self-contained prompt:
 
    > Use the knowledge-updater workflow. PROJECT_DIR is the current project root. Read the dirty list at `.claude/.knowledge-dirty.txt` (absolute paths, one per line). For each file, decide which `.claude/knowledge/*.md` doc it affects (architecture / backend / frontend / conventions / tech-stack) and make minimal surgical edits — never rewrite whole files, skip files with no architectural change. Clear the dirty list (`> .claude/.knowledge-dirty.txt`) ONLY if every needed edit succeeded or none were needed; on partial failure leave the failed paths. Report which docs you updated and how many files you skipped.
 
 3. Check the summary against `git diff --stat .claude/knowledge/` and flag any edit the agent claims that is missing from the diff. Then relay it (which docs changed, what was skipped).
 
-### Pass 3 — Obsidian vault (runs inline, propose-then-write)
+### Pass 3 — Obsidian vault (runs inline)
 
 Keeps the vault built by `/mdv-obsidian-project-scope` alive: the capability map (`Sekce/`) and the open-defect register (`Nálezy/`).
 
 **Gate — skip fast.** Vault root defaults to `~/Library/Mobile Documents/iCloud~md~obsidian/Documents`. If `<vault>/<ProjectName>/` doesn't exist → "No vault for this project" and skip. Most projects have no vault; don't create one here (that's `/mdv-obsidian-project-scope`'s job).
 
-**Do not write straight to disk.** Unlike Pass 2, the vault is a hand-curated, human-facing knowledge base. Gather candidates, present them as a numbered list, let the user accept/edit/reject, *then* write. Same interaction model as Pass 1.
+The vault is hand-curated and human-facing, so every edit is surgical and in the note's own voice, and the final summary names every note touched.
 
 Three triggers, and **only** these three. Most sessions fire none of them — that's the expected outcome, not a failure.
 
 #### Trigger 1 — did what the system can DO change?
 
-Not "did code change" — code changes every session. **Did a capability appear, disappear, or change shape?** Concrete signals (check `.claude/.knowledge-dirty.txt` and the session's diff):
+Not "did code change" — code changes every session. **Did a capability appear, disappear, or change shape?** Concrete signals (check the dirty-list snapshot and the session's diff):
 
 - a new key in the composition-root switch / feature registry (`EnabledDevices` & friends)
 - a new API surface: hub, controller, route, exported command
@@ -99,7 +104,7 @@ Not "did code change" — code changes every session. **Did a capability appear,
 
 **Fixing a bug inside an existing capability is NOT this.** If the answer is "the system does the same things, just correctly now" → no `Sekce/` edit. Guard this hard: the vault's whole value is that it says *what*, not *how*. Implementation detail leaking in is how it dies.
 
-When it does fire: propose a **minimal surgical edit** to the affected `Sekce/` note, in that note's voice. Never rewrite a note wholesale.
+When it does fire: make a **minimal surgical edit** to the affected `Sekce/` note, in that note's voice. Never rewrite a note wholesale.
 
 #### Trigger 2 — did a known defect get closed?
 
@@ -128,38 +133,23 @@ A defect you can't reproduce or point at is a hunch. Write it as an open questio
 #### Finally
 
 Validate the wikilinks (a broken `[[link]]` in a fresh vault is invisible until someone clicks it). The check
+reads the project's notes but resolves each link against the whole vault, so a link into another project's
+folder or one written with a path (`[[Sekce/Note]]`) is not reported. It
 skips `[[...]]` inside code (log excerpts, JSON), resolves `[[#Heading]]` against the note itself and checks
 that a linked heading exists:
 
 ```bash
-python3 - <<'EOF'
-import os, re, glob
-ROOT = "<vault>/<Project>"
-files = glob.glob(os.path.join(ROOT, "**", "*.md"), recursive=True)
-def body(f):
-    # [[...]] inside fenced or inline code is text, not a link (log excerpts, JSON).
-    text = open(f, encoding="utf-8").read()
-    return re.sub(r"`[^`\n]*`", "", re.sub(r"```.*?```", "", text, flags=re.S))
-notes = {os.path.splitext(os.path.basename(f))[0]: body(f) for f in files}
-def headings(text):
-    return {re.sub(r"^#+\s+", "", l).strip() for l in text.splitlines() if re.match(r"#+\s", l)}
-broken = []
-for name, text in notes.items():
-    for raw in re.findall(r"\[\[(.+?)\]\]", text):
-        target, _, anchor = re.split(r"\\?\|", raw)[0].partition("#")  # drop the alias; tables escape it as \|
-        target = target.strip().rstrip("\\").strip() or name             # [[#Heading]] points into this note
-        anchor = anchor.split("#")[-1].strip()                           # [[Note#H1#H2]] names the last heading
-        if target not in notes or (anchor and not anchor.startswith("^") and anchor not in headings(notes[target])):
-            broken.append((name, raw))
-print(f"notes: {len(files)} | broken: {broken or 'none'}")
-EOF
+python3 "${CLAUDE_SKILL_DIR}/../mdv-obsidian-project-scope/scripts/check_vault_links.py" "<vault>" "<Project>"
 ```
 
-The vault lives in iCloud, not git — there's nothing to commit, and nothing to roll back if you write junk. That's the reason Pass 3 asks before writing.
+The checker ships with `/mdv-obsidian-project-scope`. If that file is not there (the skill is installed
+without it), skip the check and say so in the summary.
+
+The vault lives in iCloud, not git — there's nothing to commit and no history to roll back to, which is why the summary must name every note touched.
 
 ### Finish
 
-Print a one-line summary of all three passes, then tell the user:
+Print the summary: one line per pass, then every file created, changed or deleted (rules, memories, knowledge docs, vault notes), then the one open question if there is one. Then tell the user:
 
 > Done. Run `/clear` (or `/exit`) now to end the session.
 

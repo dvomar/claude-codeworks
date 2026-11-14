@@ -1,6 +1,6 @@
 ---
 name: tech-stack-analyzer
-description: Analyzes complete technology stack, frameworks, libraries, and versions. Use when you need to understand project dependencies.
+description: Writes (overwrites) .claude/knowledge/tech-stack.md — languages, frameworks, libraries and their versions. Run by /mdv-code-analyze-codebase; for a question about a dependency, use Explore instead.
 tools: Read, Write, Grep, Glob, Bash
 model: haiku
 effort: medium

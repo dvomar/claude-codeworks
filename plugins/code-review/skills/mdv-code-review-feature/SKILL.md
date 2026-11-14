@@ -1,6 +1,6 @@
 ---
 name: mdv-code-review-feature
-description: 3-pass review of specific files by path — conventions, patterns, quality. Complements the built-in /code-review (which reviews the current git diff); use this to review arbitrary existing files, not just pending changes. Advisory only (terminal output). Tech-stack agnostic.
+description: '3-pass review of files by path against this project''s own conventions — naming, placement, patterns, quality — using .claude/knowledge/. Advisory, terminal output. For correctness bugs in a diff, branch, PR or path use the built-in /code-review; for an open MR or PR with draft comments, /mdv-review-pr.'
 argument-hint: "<cesta> [další-cesta ...]"
 ---
 
@@ -60,6 +60,9 @@ Check against the conventions from CLAUDE.md, `.claude/rules/` and `.claude/know
 - DRY — duplicate code that should be extracted (but don't force premature abstraction)?
 - Readability — understandable without extra context?
 - Tests — do they exist, cover critical paths, follow the project's test conventions?
+- Migrations and schema changes — when the files include one: does it lose or rewrite existing data, lock a
+  large table (a NOT NULL column without a default, a type change, an index built without the engine's
+  online option), rename or drop in one step what running code still uses, or have no way back?
 
 ### Step 5: Output findings
 

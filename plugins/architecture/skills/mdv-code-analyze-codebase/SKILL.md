@@ -1,6 +1,6 @@
 ---
 name: mdv-code-analyze-codebase
-description: Comprehensive codebase analysis - runs all analyzer agents to extract tech stack, architecture, patterns, conventions. Use this when starting work on a new project or when conventions documentation is missing.
+description: 'Generate .claude/knowledge/ (tech stack, architecture, backend, frontend, conventions) by running the five analyzer agents. Use on a project that has no knowledge docs yet, or for a full refresh after major changes; to check docs that exist, use /mdv-knowledge-verify.'
 ---
 
 # Complete Codebase Analysis
@@ -125,7 +125,7 @@ by hand now. From that moment it is the source of truth every other agent works 
 
 ## Quality Assurance
 
-Each analyzer performs **3 inline self-review passes** (completeness, accuracy, clarity) and fixes issues before finalizing its output.
+Each analyzer checks its file against its own quality bar (architecture-analyzer in three passes) and fixes what fails before it replies.
 
 ## Instructions
 

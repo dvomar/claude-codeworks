@@ -1,6 +1,6 @@
 ---
 name: mdv-obsidian-project-scope
-description: Fáze 1 mapování libovolného projektu do Obsidian vaultu — CO systém umí (schopnosti), ne JAK to dělá. Fan-out průzkumných agentů po doménách, syntéza do propojených not. Použij při nástupu na neznámý projekt, při onboardingu, nebo když chybí přehled schopností. Spouštěj jako "/mdv-obsidian-project-scope", "zmapuj projekt do vaultu", "co ten systém vlastně umí".
+description: 'Fáze 1 mapování projektu do Obsidian vaultu — CO systém umí (schopnosti), ne JAK to dělá. Fan-out průzkumných agentů po doménách, syntéza do propojených not ve vaultu. Použij pro "zmapuj projekt do vaultu", "co ten systém vlastně umí", nebo když projekt ve vaultu nemá přehled schopností.'
 argument-hint: "[cesta-k-projektu] [cesta-k-vaultu]"
 ---
 
@@ -59,7 +59,7 @@ Malý projekt (< 15 modulů) → klidně 1 agent, nedělej fan-out pro nic za ni
 
 ## Fáze B — Fan-out průzkumných agentů
 
-Pusť **jednoho agenta na doménu, všechny paralelně v jedné zprávě** (`subagent_type: Explore`, `model: sonnet`, `run_in_background: false`).
+Pusť **jednoho agenta na doménu, všechny paralelně v jedné zprávě** (`subagent_type: Explore`, `model: sonnet`).
 
 Do promptu každého agenta dej:
 
@@ -205,30 +205,8 @@ Index `Nálezy/_Nálezy.md`: tabulky po typu (chyby / nedodělky / drift), sloup
 ## Fáze E — Kontrola (poslední krok, nepřeskakuj)
 
 ```bash
-# všechny wikilinky musí vést na existující noty a odkazovaný nadpis musí existovat
-# pozor: v tabulkách se alias píše s escapem `[[Note\|alias]]` — ten `\` se z targetu odstraňuje;
-# `[[...]]` uvnitř kódu (úryvky logů, JSON) odkaz není; `[[#Nadpis]]` míří do téže noty
-python3 - <<'EOF'
-import os, re, glob
-ROOT = "<vault>/<Projekt>"
-files = glob.glob(os.path.join(ROOT, "**", "*.md"), recursive=True)
-def body(f):
-    text = open(f, encoding="utf-8").read()
-    return re.sub(r"`[^`\n]*`", "", re.sub(r"```.*?```", "", text, flags=re.S))
-notes = {os.path.splitext(os.path.basename(f))[0]: body(f) for f in files}
-def headings(text):
-    return {re.sub(r"^#+\s+", "", l).strip() for l in text.splitlines() if re.match(r"#+\s", l)}
-broken = []
-for name, text in notes.items():
-    for raw in re.findall(r"\[\[(.+?)\]\]", text):
-        target, _, anchor = re.split(r"\\?\|", raw)[0].partition("#")
-        target = target.strip().rstrip("\\").strip() or name
-        anchor = anchor.split("#")[-1].strip()
-        if target not in notes or (anchor and not anchor.startswith("^") and anchor not in headings(notes[target])):
-            broken.append((name, raw))
-print(f"not: {len(files)}")
-print("ROZBITÉ:", broken or "žádné")
-EOF
+# Wikilinky musí vést na existující noty a odkazovaný nadpis musí existovat (pravidla v docstringu skriptu).
+python3 "${CLAUDE_SKILL_DIR}/scripts/check_vault_links.py" "<vault>" "<Projekt>"
 ```
 
 Pak uživateli **řekni nálezy** — hlavně rozpory mezi dokumentací a realitou. To je to, za co si tenhle běh zaplatil.

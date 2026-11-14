@@ -52,7 +52,7 @@ Default: one agent per focus area (no clustering). Cluster only when explicitly 
 
 To extend the matrix:
 1. Add a row to the table above with classes Q/D/—.
-2. Add a checklist section in `.claude/agents/security-auditor.md` and `agents/security-auditor.md`.
+2. Add a checklist section in `.claude/agents/security-auditor.md` (the only copy of the prompt).
 3. If conditional, add a numbered note above.
 4. (Optional) add a stack-specific deep-dive in `references/stacks/`.
 

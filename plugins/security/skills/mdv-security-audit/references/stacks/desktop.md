@@ -1,6 +1,6 @@
 # Stack checklist: desktop
 
-Stack-specific deep-dive items. Subagents pull from here when `app_class = desktop`. Generic focus-area checklists are in `agents/security-auditor.md`; this file lists patterns that **only** make sense for a GUI app running on the user's own machine.
+Stack-specific deep-dive items. Subagents pull from here when `app_class = desktop`. Generic focus-area checklists are in the `security-auditor` agent (`.claude/agents/security-auditor.md`); this file lists patterns that **only** make sense for a GUI app running on the user's own machine.
 
 ## Frameworks covered
 

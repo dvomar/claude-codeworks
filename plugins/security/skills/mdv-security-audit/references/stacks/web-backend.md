@@ -1,6 +1,6 @@
 # Stack checklist: web-backend
 
-Stack-specific deep-dive items. Subagents pull from here when `app_class = web-backend`. Generic focus-area checklists are in `agents/security-auditor.md`; this file lists patterns that **only** make sense for an HTTP/REST/GraphQL API with no UI of its own.
+Stack-specific deep-dive items. Subagents pull from here when `app_class = web-backend`. Generic focus-area checklists are in the `security-auditor` agent (`.claude/agents/security-auditor.md`); this file lists patterns that **only** make sense for an HTTP/REST/GraphQL API with no UI of its own.
 
 ## Frameworks covered
 

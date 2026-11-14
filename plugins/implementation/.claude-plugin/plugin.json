@@ -1,7 +1,7 @@
 {
   "name": "implementation",
   "description": "End-to-end implementation workflow — requirements clarification, spec writing, task planning, and implementation, closed by a /mdv-code-review-feature review gate.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": { "name": "dvomar" },
   "license": "MIT"
 }

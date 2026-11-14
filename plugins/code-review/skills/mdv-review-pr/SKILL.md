@@ -1,6 +1,6 @@
 ---
 name: mdv-review-pr
-description: '3-pass code review of an open merge request or pull request from the terminal, on GitLab or GitHub. Detects the forge from the git remote, lists open requests when no number is given, loads the diff plus the full current source of every changed file, compares against this project''s conventions and against similar existing code, then leaves the selected findings as inline draft comments in Czech for you to submit yourself. Use for "zreviduj MR", "review PR 166", "projdi ten merge request", "co je špatně v tom PR", "review this pull request". Prefer /mdv-code-review-feature when reviewing files by path with no MR or PR behind them, and the built-in /code-review for the working tree diff.'
+description: '3-pass review of an open GitLab merge request or GitHub pull request: reads the changed files at the request''s head, compares them with the project''s conventions and similar code, and leaves the chosen findings as inline draft comments in Czech for you to submit. Use for "zreviduj MR", "review PR 166", "projdi ten merge request", "co je špatně v tom PR". Files by path with no request → /mdv-code-review-feature; the working tree diff → the built-in /code-review.'
 argument-hint: "[číslo MR/PR]  (prázdné = vypíše otevřené)"
 user-invocable: true
 ---
@@ -43,9 +43,22 @@ Note the title, author, source and target branch.
 
 ## Step 3: Read the changed files in full
 
-Extract the changed paths from the diff, then `Read` the **complete current content** of
-each one. A diff shows what moved, not what it landed in — a review from the diff alone
-cannot see that the new method duplicates one forty lines above it.
+Extract the changed paths from the diff, then read the **complete content of each one as
+it is in the request's head commit**. A diff shows what moved, not what it landed in — a
+review from the diff alone cannot see that the new method duplicates one forty lines above it.
+
+Never `Read` the working tree for this: it holds whatever branch is checked out, usually
+the target, so the review would judge code the request does not contain. Fetch the head
+and read from it instead (a file the request deletes has nothing to read):
+
+| | GitLab | GitHub |
+|---|---|---|
+| fetch head | `git fetch origin refs/merge-requests/N/head` | `git fetch origin refs/pull/N/head` |
+| one file | `git show FETCH_HEAD:<path>` | `git show FETCH_HEAD:<path>` |
+
+Run the `git show` calls right after the fetch, before anything else fetches. Similar
+existing code for Pass 2 comes from the working tree as usual — that is the codebase the
+request is measured against.
 
 ## Step 4: Load the conventions
 
@@ -96,6 +109,9 @@ doing several unrelated jobs. Query and loop shapes that scale badly — repeate
 inside iteration, materialising more than is needed, tracking what will not be written.
 Untrusted input reaching a query, a template, a shell or a path. Null and error handling
 consistent with the surrounding code. Whether a stranger could read it without asking.
+A migration or schema change in the request: data it loses or rewrites, a large table it locks (a NOT
+NULL column without a default, a type change, an index built without the engine's online option),
+a rename or drop done in one step while deployed code still uses the old name, no way back.
 
 ## Step 7: Output
 

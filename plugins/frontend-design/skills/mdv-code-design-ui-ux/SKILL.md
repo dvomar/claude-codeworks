@@ -1,9 +1,8 @@
 ---
 name: mdv-code-design-ui-ux
-description: 'Design the UI/UX for code that has no usable interface yet — a backend with no frontend, an internal tool nobody can use, a CLI that needs a GUI, an API that needs a console. Reads the codebase, infers what the product is for and who uses it, then delivers information architecture, screen inventory, interaction and state model, design tokens and accessibility as a written spec plus a clickable self-contained HTML prototype. Every screen is grounded in real entities, statuses, roles and error paths found in the code. Use for "navrhni UI/UX", "jak by to mělo vypadat", "udělej z toho použitelnou appku", "design a frontend for this service", "what should the interface look like", "propose a UX for this module". Pick by input: code with no usable UI yet → this skill; an existing UI to improve → /mdv-optimize-ui-ux; a brief with no codebase behind it → /mdv-frontend-design.'
+description: 'Design the UI/UX for code that has no usable interface yet — a backend with no frontend, an internal tool nobody can use, an API that needs a console. Derives screens, states and roles from the real code and delivers a written spec plus a clickable HTML prototype. Use for "navrhni UI/UX", "jak by to mělo vypadat", "udělej z toho použitelnou appku", "design a frontend for this service". An existing UI to improve → /mdv-optimize-ui-ux; a brief with no code → /mdv-frontend-design.'
 argument-hint: "[modul|cesta] [--depth full|spec|quick] [--platform web-desktop|web-responsive|mobile|desktop-native|kiosk-touch|tv] [--audience …] [--lang cs] [--dir …]"
 user-invocable: true
-allowed-tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch, WebFetch, AskUserQuestion, Agent
 ---
 
 # UI/UX Design From Code
@@ -208,7 +207,7 @@ alternative would, redesign now rather than defending it later.
 Look for an existing system in this order and stop at the first hit:
 
 1. **The repo's own** design tokens, component library, or brand — adopt it.
-2. **`.claude/knowledge/design-language.md`** — the design language a previous run of
+2. **`docs/ui-ux/design-language.md`** — the design language a previous run of
    this skill established and the user approved. Adopt it.
 3. **Nothing yet** — derive a minimal one.
 
@@ -318,7 +317,7 @@ Do not report done until each of these is actually checked, not assumed:
    never colour alone to carry meaning, motion respects `prefers-reduced-motion`.
 9. **Prototype opens** — actually open it (`/run` or a browser) and click the main
    flow. A prototype that throws on load is worse than none.
-10. **Design language honoured** — if `.claude/knowledge/design-language.md` existed,
+10. **Design language honoured** — if `docs/ui-ux/design-language.md` existed,
     nothing was silently redefined. Extensions are listed; token *changes* are in
     open questions, not applied.
 11. **Prototype's status is stated** — implementable code or approval mockup (see the
@@ -334,11 +333,12 @@ that nobody signed off on are not a standard, they are one run's guess — and
 promoting them to canon means every later module inherits an unreviewed decision.
 Keep them in the module's spec until then.
 
-Once the user approves, write or update **`.claude/knowledge/design-language.md`**.
-That path is deliberate: it sits with the repo's other shared conventions, gets
-committed, and is auto-loaded as context by every later session — including
-`/mdv-code-implement-feature`, so the people *building* the next module inherit it too,
-not just the people designing it.
+Once the user approves, write or update **`docs/ui-ux/design-language.md`**, next to the module specs.
+That path is deliberate: an approved design language belongs to the project, so it lives
+in the repository and survives a fresh clone — `.claude/` is gitignored in target
+projects. Later runs of this skill read it in Phase 6, and the implementation agents
+(`spec-writer`, `implementer`) read it for any UI work, so the people *building* the next
+module inherit it too, not just the people designing it.
 
 ```
 # Designový jazyk — <projekt>
@@ -377,12 +377,12 @@ Read these when the phase needs them, not upfront:
   Phases 3 and 4.
 - **`templates/prototype-template.html`** — self-contained prototype shell with
   tokens, screen router, and state switcher already wired.
-- **`.claude/knowledge/design-language.md`** — not bundled; written by Phase 9 after
+- **`docs/ui-ux/design-language.md`** — not bundled; written by Phase 9 after
   the first proposal is approved, then read by Phase 6 of every later run. This is
   what makes module five look like module one.
 
 Related: `/mdv-code-analyze-codebase` (run first on an unfamiliar repo — its
 `knowledge/` output makes Phase 1 much faster) · `/mdv-frontend-design` (implement the
 result with a strong visual point of view) · `/mdv-code-implement-feature` (build it —
-it picks up `design-language.md` from `knowledge/` automatically) · `/mdv-html-to-pdf`
+its agents read `docs/ui-ux/design-language.md` for UI work) · `/mdv-html-to-pdf`
 (share the spec).

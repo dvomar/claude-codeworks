@@ -1,6 +1,6 @@
 # Stack checklist: web-fullstack
 
-Stack-specific deep-dive items. Subagents pull from here when `app_class = web-fullstack`. Generic focus-area checklists are in `agents/security-auditor.md`; this file lists patterns that **only** make sense for fullstack web frameworks.
+Stack-specific deep-dive items. Subagents pull from here when `app_class = web-fullstack`. Generic focus-area checklists are in the `security-auditor` agent (`.claude/agents/security-auditor.md`); this file lists patterns that **only** make sense for fullstack web frameworks.
 
 ## Frameworks covered
 

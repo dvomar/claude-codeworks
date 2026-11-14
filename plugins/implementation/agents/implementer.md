@@ -17,7 +17,7 @@ Read:
 - `.claude/tasks/[task-name]/task-breakdown.md`
 - `.claude/tasks/[task-name]/task-spec.md`
 
-Conventions from CLAUDE.md are auto-injected (subagents do not inherit the main session's auto memory). For detail, selectively Read from `.claude/knowledge/`: `tech-stack.md`, `architecture.md`, `backend.md`, `frontend.md`, `conventions.md`.
+Conventions from CLAUDE.md are auto-injected (subagents do not inherit the main session's auto memory). For detail, selectively Read from `.claude/knowledge/`: `tech-stack.md`, `architecture.md`, `backend.md`, `frontend.md`, `conventions.md`. For UI work also `docs/ui-ux/design-language.md` when it exists — the approved design language; adopt it, never redefine it.
 
 ## Step 2: Execute Every Sub-Task in Order
 

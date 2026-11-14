@@ -1,6 +1,6 @@
 # Stack checklist: thick-backend
 
-Stack-specific deep-dive items. Subagents pull from here when `app_class = thick-backend`. Generic focus-area checklists are in `agents/security-auditor.md`; this file lists patterns that **only** make sense for a long-running backend serving a single host — kiosk, embedded controller, on-prem appliance.
+Stack-specific deep-dive items. Subagents pull from here when `app_class = thick-backend`. Generic focus-area checklists are in the `security-auditor` agent (`.claude/agents/security-auditor.md`); this file lists patterns that **only** make sense for a long-running backend serving a single host — kiosk, embedded controller, on-prem appliance.
 
 ## Frameworks covered
 

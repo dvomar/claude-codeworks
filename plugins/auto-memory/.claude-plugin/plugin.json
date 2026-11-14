@@ -1,7 +1,7 @@
 {
   "name": "auto-memory",
-  "description": "Session observability + memory/knowledge maintenance. A lightweight statusline shows tokens, cost, context % and rate-limit usage; a SessionEnd hook logs per-session token totals; and the /mdv-wrap-session skill (run manually before /clear) routes what is worth keeping into rules or memories and refreshes knowledge files using the live session — no headless subagents, no separate API cost.",
-  "version": "0.2.0",
+  "description": "End-of-session memory and knowledge maintenance: /mdv-wrap-session routes what the live session taught into rules, memories, knowledge docs and the Obsidian vault without asking, and /mdv-improve-system mines past sessions for corrections that keep coming back. Skills and one agent only — the statusline and the token-logging hooks are installed from claude-code-setup, not by this plugin.",
+  "version": "0.2.1",
   "author": { "name": "dvomar" },
   "license": "MIT"
 }

@@ -1,9 +1,9 @@
 ---
 name: mdv-knowledge-verify
-description: 'Check whether .claude/knowledge/ still describes the code it claims to describe. Takes the falsifiable claims out of architecture.md, conventions.md, backend.md, frontend.md and tech-stack.md — directories that should exist, naming rules that should hold, versions that should match the lockfile — verifies each against the repository, and reports claim, reality and a proposed correction. Advisory: it never edits the knowledge docs itself. Use when the docs feel stale, after a refactor or dependency bump, before trusting them on an unfamiliar project, or when an agent follows a rule that no longer matches the code: "platí ještě knowledge", "jsou konvence aktuální", "zkontroluj knowledge", "are the conventions still true", "verify the knowledge docs", "these docs look stale".'
+description: 'Check whether .claude/knowledge/ still matches the code: takes the falsifiable claims (directories, naming rules, versions) out of the knowledge docs, verifies each against the repository and reports claim, reality and a proposed correction — it never edits the docs. Use when they feel stale, after a refactor or dependency bump, or when an agent follows a rule the code no longer follows: "platí ještě knowledge", "jsou konvence aktuální", "zkontroluj knowledge", "verify the knowledge docs".'
 argument-hint: "[--only architecture|conventions|backend|frontend|tech-stack] [--max 40]"
 user-invocable: true
-allowed-tools: Read, Grep, Glob, Bash
+disallowed-tools: Edit, Write, NotebookEdit
 ---
 
 # Verify knowledge

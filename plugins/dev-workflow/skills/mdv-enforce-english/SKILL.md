@@ -1,6 +1,7 @@
 ---
 name: mdv-enforce-english
 description: Make a repository's developer-facing text English and keep it that way — records the language policy in CLAUDE.md (code, comments, commit messages and Markdown in English; comments only where the code is not self-explanatory) and audits the repo for text that breaks it. Use this whenever someone sets up a new project, asks to "make the repo English", "enforce English", "write the language rule into CLAUDE.md", complains that non-English comments or commit messages keep creeping in, or asks whether a codebase is consistently in one language — even if they don't name the policy or the file.
+disable-model-invocation: true
 ---
 
 # Enforce English
@@ -32,8 +33,8 @@ markers.
 Most products have text that must **not** be anglicised. Work out whether this repo has
 any, from evidence rather than assumption:
 
-- Are UI strings, e-mail copy or error messages in another language? Open a component
-  or a template and look.
+- Are UI strings, e-mail copy, error messages or log messages that operators read in another
+  language? Open a component, a template or a log call and look.
 - Are route segments or public URLs non-English? Renaming those breaks shared links.
 - Is there a specification, contract or legal document in another language?
 - Is there seed or fixture data in another language?
@@ -51,7 +52,7 @@ If the repo is English throughout, pass no exceptions at all.
 ### 3. Write the policy
 
 ```bash
-python3 <skill-dir>/apply.py --project "$(git rev-parse --show-toplevel)" \
+python3 ${CLAUDE_SKILL_DIR}/apply.py --project "$(git rev-parse --show-toplevel)" \
   --exception "Specification in docs/ stays in its original language." \
   --exception "UI strings and e-mail copy stay in the product language."
 ```
@@ -69,7 +70,7 @@ would delete whatever followed. Remove the stray line by hand and re-run.
 ### 4. Audit
 
 ```bash
-python3 <skill-dir>/audit.py --project "$(git rev-parse --show-toplevel)" \
+python3 ${CLAUDE_SKILL_DIR}/audit.py --project "$(git rev-parse --show-toplevel)" \
   --exclude docs/ --exclude .claude/
 ```
 
@@ -105,9 +106,9 @@ fixing is step 5, and only on request.
 - Drop a comment instead of translating it when the code alone already says it.
 - Never touch a string without first checking whether a user sees it.
 - Never rename a route segment or a public URL.
-- Rewrite commit subjects with `git filter-branch --msg-filter` or an interactive
-  rebase, and only on a branch that has not been shared, or with the user's explicit
-  agreement to force-push.
+- Never rewrite commit history. Existing subjects stay as they are; the policy applies
+  to new commits from now on. History rewritten here would be rewritten for everyone who
+  has the repository, and a force-push is not this skill's call.
 - Re-run the project's own checks afterwards (lint, typecheck, formatter, tests), and
   `audit.py` again. Done means it reports nothing outside the recorded exceptions; list
   any violation that remains, with the reason.

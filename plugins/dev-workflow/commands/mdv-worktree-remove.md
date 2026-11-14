@@ -1,6 +1,7 @@
 ---
 description: Remove a git worktree managed by `/mdv-worktree-new`. Performs safety checks for a dirty working tree and unmerged commits before destructive operations, and updates the manifest atomically.
 argument-hint: "<TASK-ID> [--force] [--keep-branch] [--prune]"
+disable-model-invocation: true
 ---
 
 Remove a git worktree managed by `/mdv-worktree-new`. Performs safety checks (dirty working tree, unmerged commits) before destructive operations. Updates the manifest atomically.
@@ -19,7 +20,7 @@ Remove a git worktree managed by `/mdv-worktree-new`. Performs safety checks (di
 ### 1. Resolve main repo and manifest
 
 ```bash
-MAIN_REPO=$(dirname "$(git rev-parse --git-common-dir)")
+MAIN_REPO=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
 MANIFEST="$MAIN_REPO/.claude/worktrees.json"
 ```
 
@@ -40,13 +41,29 @@ If empty:
 - If an entry exists with `status == "removed"`, tell the user it's already removed and offer `--prune` to delete the record entirely.
 - Otherwise fail: `No active worktree for TASK_ID '<id>'. Run /mdv-worktree-list.`
 
-Extract `path`, `branch`, `base_branch` from the entry.
+Extract `path` into `WT_PATH` (never a shell variable named `path`: in zsh it is tied to `PATH`, and assigning it breaks every command after it), plus `branch` and `base_branch`.
 
-### 3. Check whether the path still exists
+### 3. Check the path and whether the branch is merged
 
 ```bash
-PATH_EXISTS=$( [ -d "$path" ] && echo 1 || echo 0 )
+PATH_EXISTS=$( [ -d "$WT_PATH" ] && echo 1 || echo 0 )
+
+git -C "$MAIN_REPO" fetch origin "$base_branch" --quiet 2>/dev/null || true
+
+if git -C "$MAIN_REPO" rev-parse --verify --quiet "origin/$base_branch" >/dev/null; then
+  CMP="origin/$base_branch"
+else
+  CMP="$base_branch"
+fi
+
+# A squash merge leaves the branch's commits outside the base, so "ahead" alone calls
+# every merged MR unmerged. Merged = merging the branch into the base changes nothing.
+MERGED=0
+[ "$(git -C "$MAIN_REPO" merge-tree --write-tree "$CMP" "$branch" 2>/dev/null | head -1)" = \
+  "$(git -C "$MAIN_REPO" rev-parse "$CMP^{tree}")" ] && MERGED=1
 ```
+
+Steps 4 and 6 both use `CMP` and `MERGED`, so compute them even when step 4 is skipped.
 
 If the path is gone, skip the safety checks (there is nothing to lose locally) and jump straight to step 5 — but still confirm with the user before deleting the branch.
 
@@ -55,7 +72,10 @@ If the path is gone, skip the safety checks (there is nothing to lose locally) a
 **Dirty working tree:**
 
 ```bash
-DIRTY=$(git -C "$path" status --porcelain | wc -l | tr -d ' ')
+# The files /mdv-worktree-new itself put there (overlay, copied env files, .claude
+# symlinks into the main repo) are not work; counting them made --force routine.
+SCAFFOLD='^\?\? (CLAUDE(\.local)?\.md|\.env(\.local|\.development)?|\.claude/.*)$'
+DIRTY=$(git -C "$WT_PATH" status --porcelain | grep -vE "$SCAFFOLD" | wc -l | tr -d ' ')
 if [ "$DIRTY" -gt 0 ]; then
   echo "Worktree has $DIRTY uncommitted change(s). Re-run with --force to discard them."
   exit 1
@@ -65,16 +85,8 @@ fi
 **Unmerged commits:**
 
 ```bash
-git -C "$MAIN_REPO" fetch origin "$base_branch" --quiet 2>/dev/null || true
-
-if git -C "$MAIN_REPO" rev-parse --verify --quiet "origin/$base_branch" >/dev/null; then
-  CMP="origin/$base_branch"
-else
-  CMP="$base_branch"
-fi
-
 AHEAD=$(git -C "$MAIN_REPO" rev-list --count "$CMP..$branch" 2>/dev/null || echo 0)
-if [ "$AHEAD" -gt 0 ]; then
+if [ "$AHEAD" -gt 0 ] && [ "$MERGED" -eq 0 ]; then
   echo "Branch '$branch' has $AHEAD commit(s) not in $CMP. Re-run with --force to discard them."
   exit 1
 fi
@@ -83,7 +95,7 @@ fi
 **Stash entries (informational, not blocking):**
 
 ```bash
-STASH_COUNT=$(git -C "$path" stash list 2>/dev/null | wc -l | tr -d ' ')
+STASH_COUNT=$(git -C "$WT_PATH" stash list 2>/dev/null | wc -l | tr -d ' ')
 [ "$STASH_COUNT" -gt 0 ] && echo "Warning: $STASH_COUNT stash entries on this branch will be lost."
 ```
 
@@ -92,11 +104,9 @@ STASH_COUNT=$(git -C "$path" stash list 2>/dev/null | wc -l | tr -d ' ')
 If `$PATH_EXISTS == 1`:
 
 ```bash
-if [ -n "$FORCE" ]; then
-  git -C "$MAIN_REPO" worktree remove --force "$path"
-else
-  git -C "$MAIN_REPO" worktree remove "$path"
-fi
+# Step 4 already proved nothing but scaffolding is left (or the user typed --force),
+# and git refuses an untracked overlay without --force.
+git -C "$MAIN_REPO" worktree remove --force "$WT_PATH"
 ```
 
 If `$PATH_EXISTS == 0`:
@@ -109,7 +119,7 @@ git -C "$MAIN_REPO" worktree prune
 
 ```bash
 if git -C "$MAIN_REPO" show-ref --verify --quiet "refs/heads/$branch"; then
-  if [ -n "$FORCE" ]; then
+  if [ -n "$FORCE" ] || [ "${MERGED:-0}" -eq 1 ]; then
     git -C "$MAIN_REPO" branch -D "$branch"
   else
     if ! git -C "$MAIN_REPO" branch -d "$branch" 2>/dev/null; then
@@ -157,7 +167,7 @@ Removed worktree:
 
 - Never delete uncommitted work without `--force`.
 - Never delete unmerged commits without `--force`.
-- When a safety check fails, stop: show what would be lost (`git -C "$path" status --short`, the unmerged commits) and let the user decide. The "Re-run with --force" messages are for the user, not an instruction to you.
+- When a safety check fails, stop: show what would be lost (`git -C "$WT_PATH" status --short`, the unmerged commits) and let the user decide. The "Re-run with --force" messages are for the user, not an instruction to you.
 - Manifest writes are atomic (`tmp` + `mv`).
 - If the worktree path is already missing, run `git worktree prune` instead of `git worktree remove`.
 - The main repo itself is never in the manifest, but defensively refuse to operate on `$MAIN_REPO` if somehow targeted.

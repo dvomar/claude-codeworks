@@ -1,6 +1,6 @@
 ---
 name: conventions-analyzer
-description: Analyzes cross-cutting coding conventions - naming, formatting, imports, member order, type definitions, testing. Use to maintain code consistency.
+description: Writes (overwrites) .claude/knowledge/conventions.md — naming, formatting, imports, member order, type definitions, testing. Run by /mdv-code-analyze-codebase; for a question about style, use Explore instead.
 tools: Read, Write, Grep, Glob, Bash
 model: sonnet
 effort: medium
@@ -97,3 +97,5 @@ Observed order from representative files:
 The report is done when the style configs are read and 5-10 files sampled, every convention (naming, imports, member order, types, testing) is backed by what those files actually do rather than what the config claims, and a developer can find the naming convention for a new file without opening the source. Keep it under 200 lines.
 
 Write to `.claude/knowledge/conventions.md`.
+
+Then reply with the path of the file, one line saying what the project's dominant style is (or that it has none), and the items under `Unconfirmed`. The caller builds its report from your reply.

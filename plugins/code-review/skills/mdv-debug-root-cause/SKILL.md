@@ -1,9 +1,8 @@
 ---
 name: mdv-debug-root-cause
-description: 'Find why something actually breaks and fix that cause, not the symptom — a failing test, a crash, a wrong value, an intermittent fault, a regression that used to work. Reproduces first and refuses to edit until it can, narrows with bisect, logs and a minimal case, states a falsifiable hypothesis, proves it before touching code, then closes with a regression test that fails on the old code. Use whenever something is reported broken rather than missing: "tohle padá", "proč to nefunguje", "zjisti proč", "rozbilo se to po", "občas to spadne", "vrací to špatnou hodnotu", "najdi příčinu", "why does this fail", "this used to work", "debug this", "the test is red", "it works locally". Prefer this over jumping straight to an edit whenever the cause is not already obvious from the error.'
+description: 'Find why something actually breaks and fix that cause, not the symptom — a failing test, a crash, a wrong value, an intermittent fault, a regression. Reproduces before editing, proves a falsifiable hypothesis, and closes with a regression test that fails on the old code. Use whenever something is reported broken rather than missing: "tohle padá", "proč to nefunguje", "zjisti proč", "rozbilo se to po", "občas to spadne", "vrací to špatnou hodnotu", "why does this fail", "this used to work", "the test is red".'
 argument-hint: "<co je rozbité — chyba, test, symptom> [--from <commit/tag, který ještě fungoval>]"
 user-invocable: true
-allowed-tools: Read, Write, Edit, Grep, Glob, Bash, AskUserQuestion, Agent
 ---
 
 # Debug: root cause

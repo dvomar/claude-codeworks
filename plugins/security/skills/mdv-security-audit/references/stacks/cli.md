@@ -1,6 +1,6 @@
 # Stack checklist: cli
 
-Stack-specific deep-dive items. Subagents pull from here when `app_class = cli`. Generic focus-area checklists are in `agents/security-auditor.md`; this file lists patterns that **only** make sense for a command-line tool, script, or daemon with no GUI.
+Stack-specific deep-dive items. Subagents pull from here when `app_class = cli`. Generic focus-area checklists are in the `security-auditor` agent (`.claude/agents/security-auditor.md`); this file lists patterns that **only** make sense for a command-line tool, script, or daemon with no GUI.
 
 ## Frameworks covered
 
