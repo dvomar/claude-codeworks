@@ -1,6 +1,6 @@
 ---
 name: mdv-wrap-session
-description: End-of-session wrap-up. Reviews the live conversation for what is worth persisting and routes it — a shared convention or pitfall becomes a rule in .claude/rules/, anything personal or one-off becomes a memory — then updates .claude/knowledge/ for files changed this session and keeps the Obsidian vault (capabilities + open defects) current. Run manually right before /clear or /exit.
+description: End-of-session wrap-up. Reviews the live conversation for what is worth persisting and routes it — a shared convention or pitfall becomes a rule in .claude/rules/, anything personal or one-off becomes a memory — then updates .claude/knowledge/ for files changed this session, keeps the Obsidian vault (capabilities + open defects) current and keeps what loads into every session within budget, moving module detail out of CLAUDE.md into path-scoped rules. Run manually right before /clear or /exit.
 disable-model-invocation: true
 ---
 
@@ -17,12 +17,13 @@ Run this in the live session (not headless): it already has the full conversatio
 - Manually, at the end of a substantive session, right before `/clear` or `/exit`.
 - Skip it for trivial sessions (a quick question, no decisions, no file edits) — there's nothing to capture.
 
-## Three layers, three owners
+## Four layers, four owners
 
 Before you write anything, know which layer a fact belongs to. Writing the same fact into two layers guarantees they drift apart.
 
 | Layer | Written for | Owns |
 |---|---|---|
+| **`CLAUDE.md`** | **everyone** — loaded every session, in git | what the project is, how to build and release it, rules that hold in every file. Nothing that holds for one module |
 | **`.claude/rules/*.md`** | **anyone working here** — loaded every session | hand-written rules, conventions and pitfalls that hold for anyone working on this project |
 | **auto-memory** (`~/.claude/projects/<proj>/memory/`) | **you, on this machine** — reloaded every session | personal and one-off: preferences, who/why behind the work, pointers to external systems |
 | **`.claude/knowledge/*.md`** | **the agent writing code** | analyzer output: conventions, architecture, where things go |
@@ -40,7 +41,7 @@ When a thing is genuinely both, write the rule and let memory hold nothing.
 
 ## Process
 
-Run the three passes in order. Any pass may be a no-op — that's fine, say so and move on.
+Run the four passes in order. Any pass may be a no-op — that's fine, say so and move on.
 
 **First, snapshot the dirty list.** Read `.claude/.knowledge-dirty.txt` (project root) once and keep the paths. Pass 2 clears the file, and Pass 3 needs the same list afterwards — reading it again there finds it empty.
 
@@ -56,6 +57,9 @@ You already lived this conversation, so review it directly — don't delegate th
      and delete rules that no longer hold. One topic per file; a rule that only applies
      to some files gets `paths:` frontmatter so it does not cost context everywhere.
      Write it for the next person, not for yourself.
+     **Never append module detail to `CLAUDE.md` or to a rule without `paths:`** — both load
+     into every session. One paragraph at a time is how a `CLAUDE.md` reached 136,000
+     characters (WatchDog, 2026-12-12) and a `development.md` 67,000 (cashmachine5be).
    - **feedback** — corrections the user gave ("don't…", "stop…") or approaches they
      validated. Shared → a rule. About you or this occasion → memory.
    - **project** — decisions, deadlines, who/why behind the work, not derivable from code or git → memory.
@@ -147,7 +151,39 @@ without it), skip the check and say so in the summary.
 
 The vault lives in iCloud, not git — there's nothing to commit and no history to roll back to, which is why the summary must name every note touched.
 
+### Pass 4 — Context budget (runs inline)
+
+What always loads — the global and project `CLAUDE.md` files, rules without `paths:`, the
+`MEMORY.md` index — is paid for on every turn of every session. Measure it after the other
+passes have written:
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/context_budget.py" report .
+```
+
+Within budget → one line in the summary, done. Over budget → fix what this project owns:
+
+- **`CLAUDE.md` or a rule without `paths:` over 40,000 characters, or the total over 80,000**:
+  move each section that holds for one part of the code into a rule under `.claude/rules/`
+  with `paths:` naming those folders, word for word, and leave a one-line pointer in its place
+  (`Fleet UI sections, kiosk detail: .claude/rules/fleet-ui.md`). It is a move, not a rewrite:
+  copy the original to the scratchpad first, then prove nothing was lost:
+  `context_budget.py verify-move <copy> CLAUDE.md .claude/rules/*.md`. Text that holds
+  everywhere stays where it is; if that alone is over budget, say so — don't cut meaning.
+- **The moved text must stay as shared as it was.** When `CLAUDE.md` is in git and the report
+  says `.claude/rules/` is gitignored, replace `.claude/` in `.gitignore` with `.claude/*` and
+  `!.claude/rules/`, so the rules are versioned and every clone and worktree gets them.
+- **`MEMORY.md` past 25 KB or 200 lines** is cut off silently: shorten the index lines to their
+  hook and merge memories that say the same thing.
+- The global `~/.claude/CLAUDE.md` belongs to every project: report it, never split it here.
+
+Leave the changes uncommitted, like everything else this skill writes, and name each file.
+
 ### Finish
+
+**Worktrees.** Remove only a worktree this session created, and only when it is clean and its
+branch is merged. A worktree from another session or another repository is never yours to
+remove, even when it looks finished — list it in the summary instead.
 
 Print the summary: one line per pass, then every file created, changed or deleted (rules, memories, knowledge docs, vault notes), then the one open question if there is one. Then tell the user:
 
@@ -158,5 +194,5 @@ A skill cannot trigger `/clear` itself — that's a CLI built-in — so the user
 ## Notes
 
 - This skill replaces the old SessionEnd headless spawns. The hook now only logs token usage; all intelligence lives here.
-- The three passes are independent — if one is a no-op, still run the others.
+- The four passes are independent — if one is a no-op, still run the others.
 - Pass 3 needs a vault built by `/mdv-obsidian-project-scope` first. Create vs. maintain: that skill creates the map, this one keeps it true.
