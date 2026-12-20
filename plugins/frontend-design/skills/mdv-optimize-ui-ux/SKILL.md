@@ -1,6 +1,6 @@
 ---
 name: mdv-optimize-ui-ux
-description: 'Improve an interface that already exists and whose code you can read — a screen, flow, form, navigation or dashboard. Researches current practice, produces 3 genuinely different HTML proposals (desktop, tablet, mobile), recommends one and implements it. Use for "optimalizuj UI/UX", "předělej design", "3 návrhy", "udělej to přehlednější", "tohle je nepřehledné", "nikdo to nenajde", "redesign the dashboard". Not for a single layout or wrapping bug — fix that directly with /mdv-responsive-ui. No usable UI yet → /mdv-code-design-ui-ux; a brief with no code → /mdv-frontend-design.'
+description: 'Improve an interface that already exists and whose code you can read — a screen, flow, form, navigation or dashboard. Researches current practice, produces 3 genuinely different HTML proposals (desktop, tablet, mobile), recommends one and implements it. Use for "optimalizuj UI/UX", "předělej design", "3 návrhy", "udělej to přehlednější", "tohle je nepřehledné", "nikdo to nenajde", "redesign the dashboard". Not for a single layout or wrapping bug — fix that directly. The rules for it are in /mdv-responsive-ui. No usable UI yet → /mdv-code-design-ui-ux; a brief with no code → /mdv-frontend-design.'
 user-invocable: true
 ---
 
@@ -18,9 +18,10 @@ The value is **not** in the HTML. It is in (a) knowing exactly how the thing wor
 - The user only names the pain: "je to nepřehledné", "nikdo to nenajde"
 - A whole block: "projdi celou klientskou sekci a navrhni lepší UX"
 
-Not this skill: a brand-new screen with nothing to improve (code behind it → `/mdv-code-design-ui-ux`, a brief
-only → `/mdv-frontend-design`), and a single layout or wrapping bug ("na mobilu se to rozbije", "zalamuje se
-to"), which is fixed directly under `/mdv-responsive-ui` — three proposals are the wrong tool for one line of CSS.
+Not this skill: a brand-new screen with nothing to improve and code behind it (`/mdv-code-design-ui-ux`);
+a single layout or wrapping bug ("na mobilu se to rozbije", "zalamuje se to"), which is fixed directly — three
+proposals are the wrong tool for one line of CSS; a brand-new screen from a brief only (`/mdv-frontend-design`).
+The rules for a layout fix are in `/mdv-responsive-ui`.
 
 ---
 

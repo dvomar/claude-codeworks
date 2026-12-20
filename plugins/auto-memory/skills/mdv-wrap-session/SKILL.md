@@ -88,7 +88,7 @@ The dirty list at `.claude/.knowledge-dirty.txt` tracks source files edited this
 
 ### Pass 3 — Obsidian vault (runs inline)
 
-Keeps the vault built by `/mdv-obsidian-project-scope` alive: the capability map (`Sekce/`) and the open-defect register (`Nálezy/`).
+Keeps the project's Obsidian vault alive: the capability map (`Sekce/`) and the open-defect register (`Nálezy/`). The vault is built by `/mdv-obsidian-project-scope`.
 
 **Gate — skip fast.** Vault root defaults to `~/Library/Mobile Documents/iCloud~md~obsidian/Documents`. If `<vault>/<ProjectName>/` doesn't exist → "No vault for this project" and skip. Most projects have no vault; don't create one here (that's `/mdv-obsidian-project-scope`'s job).
 
@@ -126,7 +126,7 @@ If the commit doesn't exist yet (wrap-session usually runs after committing, but
 
 #### Trigger 3 — was a new defect discovered?
 
-Bugs are mostly found *while working*, not during audits. Anything that surfaced this session and is a defect — "this returns BUSY every time", "this guard never fires", "the docs describe a module that doesn't exist" — gets a new note in `Nálezy/`, in the format `/mdv-obsidian-project-scope` defines:
+Bugs are mostly found *while working*, not during audits. Anything that surfaced this session and is a defect — "this returns BUSY every time", "this guard never fires", "the docs describe a module that doesn't exist" — gets a new note in `Nálezy/`, in the format below. It is the format `/mdv-obsidian-project-scope` defines:
 
 - frontmatter: `id` (next free number — closed findings live in `Nálezy/Vyřešené/`, so count those too), `type` (bug/gap/drift), `severity` (by cost of failure, not effort), `status: open`, `area` (`[[Sekce note]]`), `evidence` (`file:line` — no evidence, no note), `source` (where it came from)
 - body: **what's wrong → how it shows up in production → what to do about it → done when** (checkboxes)
@@ -136,18 +136,18 @@ A defect you can't reproduce or point at is a hunch. Write it as an open questio
 
 #### Finally
 
-Validate the wikilinks (a broken `[[link]]` in a fresh vault is invisible until someone clicks it). The check
-reads the project's notes but resolves each link against the whole vault, so a link into another project's
-folder or one written with a path (`[[Sekce/Note]]`) is not reported. It
-skips `[[...]]` inside code (log excerpts, JSON), resolves `[[#Heading]]` against the note itself and checks
-that a linked heading exists:
+Validate the wikilinks with the checker that ships with `/mdv-obsidian-project-scope` — a broken `[[link]]` in a
+fresh vault is invisible until someone clicks it. The checker from `/mdv-obsidian-project-scope` reads the project's
+notes but resolves each link against the whole vault, so it does not report a link into another project's folder or
+one written with a path (`[[Sekce/Note]]`), skips `[[...]]` inside code (log excerpts, JSON), resolves
+`[[#Heading]]` against the note itself and checks that a linked heading exists:
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/../mdv-obsidian-project-scope/scripts/check_vault_links.py" "<vault>" "<Project>"
 ```
 
-The checker ships with `/mdv-obsidian-project-scope`. If that file is not there (the skill is installed
-without it), skip the check and say so in the summary.
+If the file from `/mdv-obsidian-project-scope` is not there (the skill is installed without it), skip the check
+and say so in the summary.
 
 The vault lives in iCloud, not git — there's nothing to commit and no history to roll back to, which is why the summary must name every note touched.
 
@@ -195,4 +195,4 @@ A skill cannot trigger `/clear` itself — that's a CLI built-in — so the user
 
 - This skill replaces the old SessionEnd headless spawns. The hook now only logs token usage; all intelligence lives here.
 - The four passes are independent — if one is a no-op, still run the others.
-- Pass 3 needs a vault built by `/mdv-obsidian-project-scope` first. Create vs. maintain: that skill creates the map, this one keeps it true.
+- Pass 3 needs a vault built by `/mdv-obsidian-project-scope` first — that skill creates the map, this one keeps it true.

@@ -1,157 +1,212 @@
 ---
 name: mdv-task-estimate
-description: Creates time and cost estimate for a development task (calibrated for LLM-writes-code workflow — senior dev specifies, reviews and verifies)
+description: Odhad času vývojové úlohy podle skutečných hodin z podobných dřívějších úloh — počet pracovních sezení × kalibrované hodiny na sezení, rozsah p50–p80. Výchozí je pár vět do chatu; `--crm <ticket>` zapíše odhad do ticketu, `--doc` vytvoří interní odhad + nabídku jako HTML. Každý odhad jde do deníku a porovnává se se skutečností, takže se další odhady zpřesňují.
 user-invocable: true
 disable-model-invocation: true
-argument-hint: "[--rate 875] [--lang cs|en] [--dir docs/odhady] [--currency CZK] <popis úlohy>"
+argument-hint: "[--crm <kód ticketu>] [--doc] [--rate 875] [--lang cs|en] [--dir docs/odhady] [--currency CZK] <popis úlohy>"
 ---
 
-# Skill: Task Estimation
+# Skill: odhad úlohy
 
-Creates a realistic estimate for the **LLM-writes-code workflow**: the LLM (Claude Code, parallel agents) writes all code, unit tests and docs; the senior developer writes the assignment, makes design decisions, supervises, reviews the output, and does everything the LLM physically cannot — runtime/HW verification, MR process, coordination, deployment. **Billed effort = senior hours.** LLM wall-clock is reported as informative only.
+Odhaduje **hodiny seniora**: zadání, rozhodnutí, kontrolu výstupu LLM, ověření na živém
+systému nebo HW, nasazení a koordinaci. Kód, testy a dokumentaci píše LLM a ty se
+neodhadují zvlášť. Metoda vychází z dat, ne z procent fází: viz `reference/kalibrace.md`
+(145 ticketů, 528 h, 2 788 commitů, 08–12/2026).
 
-## Input
+**Co z dat plyne (a proč skill vypadá takhle):**
+- Hodiny nejlépe vysvětluje **počet dní, kdy se na úloze pracovalo** (pořadová korelace 0,72),
+  ne velikost kódu (0,58). Řádky za hodinu kolísají od 170 do 1 100 (p20–p80): LLM napíše
+  2 000 řádků stejně rychle jako 200, senior ale každou podfunkci zadává, kontroluje a ověřuje.
+- Proto se odhaduje **počet sezení** (pracovních bloků, které končí ověřeným výsledkem) a ten se
+  násobí kalibrovanými hodinami na sezení podle druhu práce.
+- Předchozí verze skillu (fáze v %, „nová integrace 1,5–7,5 h") podhodnocovala nové systémy
+  zhruba 2× a přeceňovala malé úpravy. Ruční odhady dopředu: rozšíření s HW 6 h → skutečnost
+  3,6 h; rozšíření přes FE + cloud BE 4 h → 13,2 h.
 
-Argument = task description, optionally prefixed with `--key value` overrides.
+## Parametry
 
-## Parameters
+| Parametr | Výchozí | Popis |
+|---|---|---|
+| (žádný) | — | odhad v pár větách do chatu, nic se nezapisuje kromě deníku |
+| `--crm <kód>` | vypnuto | navíc zapíše horní hranici odhadu do pole odhadu v ticketu (bez komentáře) |
+| `--doc` | vypnuto | navíc vytvoří interní odhad a nabídku jako dva HTML |
+| `--rate` | 875 | hodinová sazba (jen `--doc`) |
+| `--lang` | cs | jazyk HTML (jen `--doc`) |
+| `--dir` | docs/odhady | kam uložit HTML (jen `--doc`) |
+| `--currency` | CZK | měna (jen `--doc`) |
 
-| Parameter | Default | Description |
-|-----------|---------|-------------|
-| `--rate` | 875 | Hourly rate in CZK |
-| `--lang` | cs | Output language (`cs` / `en`) |
-| `--dir` | docs/odhady | Output directory |
-| `--currency` | CZK | Currency label |
+Dvojice `--klíč hodnota` jsou přepínače, zbytek je popis úlohy. S `--crm` a bez popisu je
+zadáním název a popis ticketu. Kód ticketu v popisu bez `--crm` se jen poznamená do deníku,
+do CRM se nepíše.
+
+## Postup
+
+0. **Zpřesni kalibraci z deníku** (viz „Deník a zpřesňování"): doplň skutečné hodiny
+   uzavřených odhadů a spočítej korekci pro kategorii.
+1. **Prozkoumej kód.** Najdi dotčené moduly a 2–3 podobné hotové implementace (Glob/Grep/Read,
+   u širšího rozsahu paralelní Explore agenti). Zjisti, kolik repozitářů a vrstev úloha mění
+   a jestli jde výsledek ověřit simulátorem, nebo jen na živém zařízení.
+2. **Urči kategorii** podle tabulky níže. Úloha, která nemění kód (diagnostika, nasazení,
+   infrastruktura), má vlastní kategorii — neodhaduj ji jako vývoj.
+3. **Spočítej sezení** podle pravidel níže a každé pojmenuj pár slovy (co je na konci ověřené).
+4. **Hodiny:** `p50 = sezení × h/sezení p50 × korekce`, `p80 = sezení × h/sezení p80 × korekce`.
+   Zaokrouhli na půlhodiny.
+5. **Zkontroluj proti referenční třídě.** Leží-li p50 mimo rozsah „ticket p50 – max" kategorie,
+   řekni proč (např. nový systém o 8 podfunkcích). Najdi v `reference/kalibrace.md` nejbližší
+   příklad.
+6. **Kalendář** = rozpětí kategorie (p50–p80), ne hodiny × násobek.
+7. **Nejistota, která mění počet sezení o 2 a víc** (je potřeba HW? existuje už API?):
+   neptej se předem, odhadni s rozumným předpokladem, řekni ho a řekni, kolik by vyšlo jinak.
+   Odpověď uživatele odhad přepočítá (viz níže).
+8. **Zapiš do deníku**, pak výstup podle režimu.
+
+## Kategorie a kalibrace
+
+h/sezení = zapsané hodiny ÷ dny, kdy se na ticketu pracovalo (medián přes tickety).
+„Ticket" = celkové hodiny na ticket. Zdroj a rozptyl v `reference/kalibrace.md`.
+
+| Kategorie | Kdy | h/sezení p50 | p80 | ticket p50 | p80 | max | kalendář p50–p80 |
+|---|---|---|---|---|---|---|---|
+| **Nový systém / integrace** | nový modul, protokol, zařízení, služba, cross-repo funkce | 2,1 | 2,9 | 7,7 | 16,7 | 66,8 | 4–7 týdnů |
+| **Rozšíření** | nová funkce v existujícím modulu | 1,1 | 1,8 | 1,6 | 2,3 | 13,2 | 1–9 dní |
+| **Oprava** | chyba v kódu, změna logiky | 1,5 | 2,0 | 2,0 | 3,0 | 4,5 | 1–6 dní |
+| **Infrastruktura** | CI/CD, servery, deploy, přístupy | 1,3 | 2,3 | 1,7 | 6,6 | 9,6 | 2–15 dní |
+| **Analýza / review** | rešerše, audit, code review, dokumentace | 1,0 | 1,2 | 1,6 | 2,6 | 4,0 | 1–12 dní |
+| **Nasazení / on-site** | aktualizace u klientů, HW na místě, příprava kiosku | 1,1 | 2,5 | 2,4 | 6,7 | 16,8 | 1–3 týdny |
+| **Provoz / diagnostika** | hlášení zákazníka, logy, zjistit proč | 0,8 | 1,0 | 1,0 | 1,6 | 20,6 | 1–4 dny |
+
+Režijní čas (porady, školení, e-maily) se neodhaduje.
+
+## Počítání sezení
+
+Sezení je jeden pracovní blok seniora, který končí **ověřeným** výsledkem: commit, který prošel
+kontrolou, nasazená verze, odpověď zákazníkovi. Počítej:
+
+- **+1 za každou samostatně ověřitelnou podfunkci.** „Zobrazit stav tisku a resetovat frontu" jsou dvě.
+  Velký nový systém rozepiš na podfunkce a počítej každou (správce kiosků: 23 sezení na ~10 podfunkcí).
+- **+1 za každou další vrstvu nebo repozitář, kde se mění kontrakt** (FE ↔ BE ↔ cloud). Stejná
+  změna ve dvou repozitářích bez změny rozhraní se nepočítá.
+- **+1 za ověření na živém systému nebo HW**, které nejde nahradit simulátorem nebo mockem.
+  Je-li nutná cesta na místo, patří do samostatné úlohy kategorie Nasazení.
+- **+1 za nasazení na víc míst** (každá skupina klientů s jinou verzí nebo konfigurací).
+- **+1 za nejasné zadání**, které vyžaduje odpověď zákazníka nebo kolegy (čekání se nepočítá,
+  počítá se sezení navíc po odpovědi).
+- Minimum 1 sezení.
+
+U opravy, kde příčina není známá, je první sezení diagnostika. Odhaduj ji jako Provoz a opravu
+zvlášť, až bude příčina jasná.
+
+## Deník a zpřesňování
+
+Deník je poznámka `~/obsidian/dvomar/Odhady.md` v Obsidian vaultu: synchronizuje se mezi
+všemi stroji, kde se odhaduje, a uživatel ji čte i opravuje sám. `~/obsidian` je na každém
+stroji odkaz na vault (nebo vault sám). Když chybí, odhad vrať a řekni, že se do deníku
+nezapsal — jinam ho neukládej.
+
+Jeden řádek tabulky na odhad, nové řádky na konec:
 
 ```
-/mdv-task-estimate Implement user avatar upload
-/mdv-task-estimate --rate 900 --lang en Implement user avatar upload
+| 2026-12-20 | <kód nebo –> | <repozitář> | <úloha pár slovy> | rozšíření | 3: UI stavu tisku; reset fronty; ověření na tiskárně | 3,5 | 5,5 | | |
 ```
 
-Parse `--key value` pairs as overrides, treat the rest as task description.
+**Odpověď na odhad.** Když uživatel na odhad odpoví upřesněním („HW není potřeba", „API už
+existuje", „ještě export do CSV"), přepočítej sezení, **přepiš tentýž řádek** (stejné datum a úloha)
+a vrať nový odhad stejně krátce s tím, co se změnilo. Když řekne skutečnost („trvalo to 6 h"),
+zapiš skutečnost a do posledního sloupce jednou větou, co odhad minul (chybějící sezení, jiná kategorie).
 
-## Procedure
+**Skutečnost z CRM** (krok 0, jen když má deník řádky s kódem ticketu bez skutečnosti a je dostupné CRM MCP):
+jedno volání `list_tickets` s `closed: true`, `updatedFrom` = nejstarší otevřený odhad,
+`limit: 50` (stránkuj přes `offset`), a spáruj podle kódu; `loggedHours` je skutečnost.
+Ticket bez kódu v deníku se nedohledává.
+**Nikdy `get_ticket` ve smyčce** — CRM MCP hlídá nadměrné používání.
 
-1. **Analyze codebase** with Glob/Grep/Read (use parallel Explore agents pro broader scope). Identify affected files, similar implementations, existing patterns to reuse.
-2. **Categorize** using table below → gives **LLM wall-clock** (informative) and **senior supervision/design** base.
-3. **List senior-only work items** (verification checklist below) — these are estimated at full price, NOT discounted by LLM.
-4. **Estimate phases** using % table below; sum to get pre-buffer senior total.
-5. **Apply ONE buffer** (highest applicable). Never additively.
-6. **Compute calendar hours** from senior effort hours using multiplier rule.
-7. **Generate output: TWO self-contained HTML files** (see `## Output` below) — internal estimate + client offer. Create a per-task subdirectory `{dir}/{date}-{task}/` and save both files inside it (lowercase, hyphenated filenames). **One directory per task** — never dump estimate files flat into `{dir}/`. Any later PDF render of an offer goes into the same task directory.
+**Korekce.** Pro kategorii vezmi posledních 10 řádků se skutečností, novějších než „Poslední přepočet“
+v `reference/kalibrace.md`; je-li jich aspoň 3,
+`korekce = medián(skutečnost ÷ p50)`, omezená na 0,5–2. Jinak 1. Korekce ≠ 1 se uvede ve
+výstupu. Když korekce kategorie dlouhodobě vychází mimo 0,8–1,25, navrhni přepočet kalibrace
+(`reference/kalibrace.md`).
 
-## Categorization (LLM writes the code)
+## Výstup
 
-| Category | LLM wall-clock | Senior design+supervision | Criteria |
-|----------|----------------|---------------------------|----------|
-| New integration | 2–5 h | 1–2.5 h | New external system, new HW module, new cross-repo feature |
-| Extension of existing | 0.5–2 h | 0.5–1 h | New functionality in existing module |
-| Modification / bugfix | 0.2–0.5 h | 0.2–0.5 h | Fix, logic change |
-| Trivial | < 0.2 h | 0.1 h | Config tweak, doc, renaming |
+### Výchozí (do chatu)
 
-**Supervision rule of thumb:** senior design+supervision ≈ **0.5× LLM wall-clock** (zadání, mid-flight rozhodnutí, průběžná kontrola). U dobře ohraničených portů mezi vlastními codebase klesá k 0.3×.
+Tři až pět krátkých vět, bez tabulek a nadpisů:
 
-**Kalibrace vůči starému senior-píše-kód modelu:** samotné kódování ≈ **10–15 %** původních hodin; celý task včetně lidské verifikace ≈ **25–35 %**. (Referenční bod: printer-paper-states 06/2026 — původní odhad 40–60 h, realita ~4 h LLM-supervised + ~8 h senior-only = ~12 h.)
+> Rozšíření, 3 sezení (UI stavu tisku, reset fronty, ověření na tiskárně): **3,5 h, nejvýš 5,5 h**,
+> kalendářně do týdne. Podobné bylo zrušení rezervace z kiosku — 2,5 h. Počítám s tím, že stačí
+> simulátor tiskárny; když ne, přibude sezení a vyjde 4,5–7 h.
 
-## Phases (% of senior effort total)
+Korekci z deníku zmiň jen, když není 1 („o 20 % víc podle 4 posledních rozšíření").
+Je-li odhad nad p80 kategorie, navrhni úlohu rozdělit.
 
-| Phase | % | Why this share |
-|-------|---|----------------|
-| Zadání & design | 15–20 % | Senior píše prompt/spec, dělá architektonická rozhodnutí; LLM nezrychlí user latency |
-| Supervize LLM implementace | 20–30 % | Sledování průběhu, mid-flight korekce, odpovědi na dotazy; kód samotný píše LLM |
-| Code review výstupu | 15–20 % | Plausible-but-wrong je hlavní riziko LLM kódu — review se NEškrtá, je to hlavní quality gate |
-| Runtime / HW verifikace | 25–40 % | Fyzický test na zařízení, smoke na živém systému — LLM nezrychlí vůbec; u HW tasků dominantní fáze |
-| MR / předání / koordinace | 10–15 % | MR proces, FE/QA koordinace, číselníky, release notes |
+### `--crm <kód>`
 
-**Vyber hodnoty tak, aby součet dal přesně 100 %.** Rozsahy se sčítají na 85 % (dolní
-okraje) až 125 % (horní), takže je nelze brát nezávisle — jsou to relativní váhy, ne
-nezávislé odhady. Střed každého rozsahu dá 105 %, takže i „vezmi všude střed" je potřeba
-dorovnat.
+Zapíše odhad do ticketu hned — parametr je souhlas. Ptá se jen ve výjimkách níže.
 
-## Senior-only verification checklist
+1. **Ticket:** `list_tickets` se `search: <kód>` (jedno volání) → `id`, řešitel, `estimateHours`,
+   `loggedHours`. Bez popisu úlohy načti zadání jedním `get_ticket`.
+2. **Zapiš** `update_ticket` s `estimateHours` = **p80**. Odhad se po odchodu úkolu z backlogu
+   zamkne a stává se závazkem: do p80 se vejdou 4 z 5 podobných úloh. Nic jiného neměň
+   (termín, fázi, štítky, řešitele) a nepiš komentář.
+3. **Výjimky — nezapisuj a zeptej se:**
+   - ticket už odhad má → ukaž starý a nový;
+   - ticket je přidělený někomu jinému → kalibrace platí jen pro autora (viz Platnost kalibrace);
+   - odhad je zamčený → nabídni žádost o změnu odhadu (`create_ticket_request`, typ
+     `estimate_change`), podej ji jen po potvrzení.
+4. **Upozorni** (ale zapiš), když na ticketu už je zapsaný čas: odhad po začátku práce se
+   do kalibrace nepočítá — v deníku to poznač v posledním sloupci.
+5. Do chatu stejný krátký výstup + „do <kód> zapsáno <p80> h".
+6. Když odpověď uživatele odhad změní a ticket ještě není zamčený, přepiš pole znovu
+   (odhad zapsaný v tomtéž rozhovoru není „ticket už odhad má").
 
-Při kroku 3 projdi a oceň plnou sazbou vše, co platí:
+### `--doc` (dva HTML soubory)
 
-- [ ] Test na fyzickém HW (tiskárna, cash device, terminál) — typicky 2–4 h per zařízení/platforma
-- [ ] Runtime smoke na živém/staging systému
-- [ ] MR review kolegou + zapracování připomínek
-- [ ] Koordinace s FE/jiným týmem (kódy, kontrakty, release pořadí)
-- [ ] Deploy / konfigurace na místě / per-site zapnutí feature flagu
-- [ ] Přístupy, credentials, VPN do klientské sítě
+Interní odhad a nabídka pro klienta, oba v adresáři `{dir}/{date}-{task}/` (malá písmena,
+spojovníky), nikdy volně v `{dir}/`. Pozdější PDF nabídky jde do stejného adresáře.
 
-## Buffer (pick the single highest applicable)
+| Soubor | Šablona | Pro koho | Obsah |
+|---|---|---|---|
+| `{date}-{task}-odhad.html` | `templates/odhad-template.html` | interní | sazba, sezení, kategorie, nejbližší příklady, nezahrnuje, rizika, kalendář; oranžová hlavička, banner „INTERNÍ" |
+| `{date}-{task}-nabidka.html` | `templates/nabidka-template.html` | klient | bez sazby a bez „nezahrnuje"; sezení seskupená do oblastí; vymezení rozsahu jednou větou; petrolejová hlavička |
 
-- Known area, existing patterns: **+5 %**
-- LLM-unfamiliar domain (proprietární protokol, nedokumentované API) — vyšší riziko plausible-but-wrong: **+15 %**
-- External API dependency: **+10 %**
-- Hardware integration: **+25 %** (fyzické testování LLM nezrychlí; driver chování se ověří až na místě)
-- Multiple parallel sub-features in one task: **+10 %**
+Mapování na zástupné texty šablon:
+- `{{PHASE_ROWS}}` = řádky sezení (název sezení | hodiny p50 | co je na konci ověřené).
+- `{{EFFORT_HOURS}}` = p50, `{{RANGE_HOURS}}` = p50–p80, `{{TOTAL_COST}}` = p50 × sazba,
+  `{{RANGE_COST}}` = p50–p80 × sazba.
+- `{{BUFFER_PCT}}` = (p80 ÷ p50 − 1) v %, `{{BUFFER_REASON}}` = „rozptyl podobných úloh (p80)".
+  Žádná další rezerva navíc: p80 už nejistotu obsahuje.
+- `{{MULTIPLIER}}` a `{{CALENDAR_HOURS}}` = kalendář z tabulky kategorií (např. „1–9 dní").
+- `{{LLM_WALLCLOCK}}` = informativní odhad doby běhu LLM, nefakturuje se.
+- `{{LOC}}` = očekávaný rozsah kódu jen pro orientaci; hodiny z něj nepočítej.
 
-## Effort → Calendar multiplier
+Pravidla:
+- **Samostatné soubory:** celý obsah `templates/estimate-style.css` vlož do `<style>{{STYLE}}</style>` obou souborů. Žádný externí `<link>`.
+- **Stejná čísla, dva pohledy.** Nabídka přeskupí sezení do oblastí (např. Backend, Frontend, Ověření na HW, Předání a nasazení) se stejným součtem.
+- **Cena pro klienta:** celková cena a orientační rozsah, nikdy hodinová sazba.
+- **Věta o rozsahu (povinná)** v „Řešení v kostce": co nabídka pokrývá, aby se cena nedala číst jako HW, cizí systémy nebo SLA.
+- **Dodací lhůta** = kalendář jako rozsah (např. „~1–2 týdny") s poznámkou, že jde o kalendářní okno, ne čistou práci.
+- Nahraď každý zástupný text `{{…}}`. Volitelné bloky (journey, reuse badges) vynech, když nesedí.
+- Respektuj `--lang`.
+- **Kontrola před předáním:** přečti oba soubory a porovnej součty, cenu, rozsah, datum a název. Každý nesoulad oprav a teprve pak předej. Připomeň, že `-odhad.html` je jen interní.
 
-Senior effort hours ≠ wall-clock. Apply multiplier based on expected workflow:
+## Co senior nezrychlí (počítej jako sezení)
 
-| Workflow | Multiplier |
-|----------|-----------|
-| Dedicated focused session | ×1.0 |
-| Normální pracovní den (mítingy, kontext switch) | ×1.8 |
-| Roztažený přes více dnů s interrupts | ×2.5 |
+- Ověření na živém systému nebo HW, cesta na místo
+- Rozhodnutí zákazníka nebo kolegy (počítá se sezení po odpovědi, ne čekání)
+- Review kolegou a zapracování připomínek
+- Nasazení, konfigurace po místech, monitoring
+- Přístupy, VPN, credentials
+- Koordinace pořadí vydání mezi týmy
 
-**Default:** ×1.8. Override v risks/notes pokud kontext napovídá jinak. LLM wall-clock běží paralelně se supervizí — do calendar se nepřičítá zvlášť.
+## Co LLM pohltí (nepočítej)
 
-## Cost rule
+- Psaní kódu, testů, šablon, konfigurace, dokumentace
+- Průzkum kódu, build a testovací iterace, opravy kompilace
+- Testy proti mocku nebo simulátoru spustitelné lokálně
+- První vlastní review (`/code-review`)
 
-`Cost = senior_effort_hours × rate × currency`
+## Platnost kalibrace
 
-LLM wall-clock se **nefakturuje po hodinách** (token náklady řeš případně jako samostatnou položku v poznámce). Calendar hours jsou **informativní** (delivery timeline), ne fakturovatelné. Pokud klient bill-by-calendar, zmiň v `Rizika`.
-
-## Output (two HTML files)
-
-Produce **two self-contained HTML files**, both in the same visual style:
-
-| File | Template | Audience | Obsahuje |
-|------|----------|----------|----------|
-| `{dir}/{date}-{task}/{date}-{task}-odhad.html` | `templates/odhad-template.html` | **interní** | Plný detail: sazba, work-items, fáze, senior-only, NEzahrnuje, rizika, buffer, calendar. Oranžová hlavička + banner „INTERNÍ". |
-| `{dir}/{date}-{task}/{date}-{task}-nabidka.html` | `templates/nabidka-template.html` | **klient** | BEZ hodinové sazby a BEZ sekce NEzahrnuje. Fáze přeskupené do oblastí. Scope vymezený jednou větou. Petrolejová hlavička. |
-
-Both files live in the **same per-task directory** `{dir}/{date}-{task}/` — never flat in `{dir}/`.
-
-Rules:
-- **Self-contained:** inline the ENTIRE contents of `templates/estimate-style.css` into the `<style>{{STYLE}}</style>` of BOTH files. Never `<link>` externally (client must open/print offline).
-- **Same numbers, two views.** Both files derive from the SAME computed effort total, buffer and cost. The internal file shows the phase table (Zadání/Supervize/Review/HW verifikace/MR/Buffer); the client file **reframes those phases into plain areas** that sum to the same total — typically `Backend`, `Frontend`, `Integrace + ověření na HW`, `Předání + nasazení` (distribute buffer proportionally). Adapt area labels to the task.
-- **Client price:** show total cost and an orientational range, but **never the per-hour rate**. Internal shows rate + cost + range.
-- **Client scope sentence (mandatory):** replaces the removed exclusions — one sentence in „Řešení v kostce" stating what the offer covers, so the price can't be read as covering hardware / external systems / SLA.
-- **Lead time** = calendar window as a range (e.g. `~2–4 týdny`), not raw effort hours; add the one-line note that it is a calendar window, not pure work time.
-- Replace every `{{PLACEHOLDER}}`. Omit optional blocks (journey, reuse badges) when they don't apply. Footer company defaults to the org; adjust per project.
-- Honour `--lang` (cs default): translate static labels for `en`.
-- **Cross-check before handing over.** Re-read both files and compare them: the internal phase rows and the client areas both add up to the same total, cost, range, date and task title match, and the client lead time fits the internal calendar hours. Quote each mismatch and where it is, fix it, then report.
-- After writing, tell the user both paths and remind that `-odhad.html` is internal-only.
-
-## What the LLM does NOT speed up (estimate at full price)
-
-- Runtime smoke testing on live system / hardware
-- User/stakeholder decision latency
-- Human MR review approval
-- Deployment, ops, monitoring setup, per-site config rollout
-- Acquiring credentials / env access
-- Domain knowledge transfer requiring stakeholder
-- Cross-team release coordination (FE číselníky, translations sync)
-
-These map to the `Runtime/HW verifikace` and `MR/předání` phases — if the task is unusually heavy on them (multi-site rollout, several HW devices), add explicit line items instead of stretching the phase %.
-
-## What the LLM DOES absorb (don't bill as senior hours)
-
-- Psaní kódu, unit testů, šablon, configů, docs
-- Codebase discovery (parallel Explore agents)
-- Build/test iterace, oprava kompilačních chyb
-- Mock/simulátor testy spustitelné lokálně
-- První self-review pass (skill /code-review)
-
-## References
-
-- Shared visual: `templates/estimate-style.css` (single source of truth for the look — tune here)
-- Client template: `templates/nabidka-template.html`
-- Internal template: `templates/odhad-template.html`
-- Example: `examples/dms3-estimate.md` (legacy senior-writes-code calibration — historical reference, ne baseline)
-- Kalibrace 06/2026: printer-paper-states (2×BE + 2×FE port; odhad 40–60 h → realita ~12 h senior)
-- Kalibrace 06/2026: Tukas smart-boxy keybox (BE+FE v cm5be vč. portu Drawers; ~64 h senior / ~56 tis. CZK)
+Kalibrace platí pro **seniora, který pracuje s LLM** (Claude Code píše kód). Pro vývojáře,
+který píše kód sám, jsou h/sezení vyšší a nejsou změřené — napiš to do odhadu jako riziko.
+Kalibraci jednou za čtvrtletí přepočítej postupem v `reference/kalibrace.md`.

@@ -18,7 +18,7 @@ The value of such a document does **not** come from the HTML template — it com
 - Scoping a new ERP/HW/payment integration before implementation
 - Comparing how something was done in a predecessor codebase and porting the design
 
-Not for: implementing the feature (use `/mdv-code-implement-feature`), pure cost numbers (use `/mdv-task-estimate`), or codebase convention docs (use `/mdv-code-analyze-codebase`).
+Not for: implementing the feature (use `/mdv-code-implement-feature`); codebase convention docs (use `/mdv-code-analyze-codebase`); pure cost numbers (use `/mdv-task-estimate`).
 
 ## Inputs
 

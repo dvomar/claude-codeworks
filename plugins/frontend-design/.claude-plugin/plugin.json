@@ -1,7 +1,7 @@
 {
   "name": "frontend-design",
   "description": "UI and UX work end to end — design an interface from an existing codebase, optimize an existing one via competing proposals, or build distinctive, production-grade components from a brief that avoid generic AI aesthetics.",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "author": { "name": "dvomar" },
   "license": "MIT"
 }

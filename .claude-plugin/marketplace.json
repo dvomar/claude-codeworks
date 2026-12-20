@@ -14,7 +14,7 @@
       "name": "auto-memory",
       "source": "./plugins/auto-memory",
       "description": "End-of-session memory and knowledge maintenance: /mdv-wrap-session routes what the live session taught into rules, memories, knowledge docs and the Obsidian vault without asking, and /mdv-improve-system mines past sessions for corrections that keep coming back. Skills and one agent only — the statusline and the token-logging hooks are installed from claude-code-setup, not by this plugin.",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "category": "productivity",
       "keywords": ["statusline", "memory", "knowledge", "tokens", "observability"],
       "author": { "name": "dvomar" }
@@ -50,7 +50,7 @@
       "name": "dev-workflow",
       "source": "./plugins/dev-workflow",
       "description": "Developer workflow tools — git branching and worktrees, commit preparation, time and cost estimation, integration proposals, an English-language policy for repositories, and HTML-to-PDF rendering.",
-      "version": "1.0.2",
+      "version": "1.0.4",
       "category": "devops",
       "keywords": ["git", "worktrees", "commits", "estimation", "pdf"],
       "author": { "name": "dvomar" }
@@ -59,7 +59,7 @@
       "name": "frontend-design",
       "source": "./plugins/frontend-design",
       "description": "UI and UX work end to end — design an interface from an existing codebase, optimize an existing one via competing proposals, or build distinctive components that avoid generic AI aesthetics.",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "category": "utilities",
       "keywords": ["frontend", "design", "ui", "ux", "components"],
       "author": { "name": "dvomar" }

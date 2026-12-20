@@ -25,10 +25,10 @@ state space.
 - A module needs a UI proposal before implementation starts
 - Someone asks "what should this look like" about existing code
 
-Not for: building a UI from a written brief with no code behind it (use
-`/mdv-frontend-design`), reviewing frontend code quality (`/mdv-code-review-feature`),
-scoping and pricing the build (`/mdv-task-estimate`), or a stakeholder approval document
-about an integration (`/mdv-integration-proposal`).
+Not for: reviewing frontend code quality (`/mdv-code-review-feature`); a stakeholder
+approval document about an integration (`/mdv-integration-proposal`); building a UI from a
+written brief with no code behind it (`/mdv-frontend-design`); scoping and pricing the
+build (`/mdv-task-estimate`).
 
 ## Usage
 
