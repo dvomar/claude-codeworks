@@ -1,7 +1,7 @@
 {
   "name": "architecture",
   "description": "Architecture and codebase analysis toolkit. Detects tech stacks, extracts conventions, analyzes backend/frontend patterns, helps make architectural decisions, verifies the knowledge base against the code, and maps projects into an Obsidian vault. Run /mdv-code-analyze-codebase to generate a complete knowledge base for any project.",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "author": { "name": "dvomar" },
   "license": "MIT"
 }

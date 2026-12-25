@@ -13,10 +13,16 @@ import glob
 import os
 import re
 import sys
+import unicodedata
+
+
+def nfc(text):
+    # macOS may return file names with decomposed diacritics (NFD) while links are typed composed (NFC).
+    return unicodedata.normalize("NFC", text)
 
 
 def body(path):
-    text = open(path, encoding="utf-8").read()
+    text = nfc(open(path, encoding="utf-8").read())
     return re.sub(r"`[^`\n]*`", "", re.sub(r"```.*?```", "", text, flags=re.S))
 
 
@@ -26,7 +32,7 @@ def headings(text):
 
 def main(vault, project):
     root = os.path.join(vault, project)
-    paths = {os.path.splitext(os.path.relpath(f, vault))[0]: f
+    paths = {nfc(os.path.splitext(os.path.relpath(f, vault))[0]): f
              for f in glob.glob(os.path.join(vault, "**", "*.md"), recursive=True)}
 
     def resolve(target):
