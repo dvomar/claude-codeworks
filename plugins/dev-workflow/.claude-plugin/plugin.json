@@ -1,7 +1,7 @@
 {
   "name": "dev-workflow",
   "description": "Developer workflow tools — git branching and worktrees, commit preparation, time and cost estimation, integration proposals, an English-language policy for repositories, and HTML-to-PDF rendering.",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "author": { "name": "dvomar" },
   "license": "MIT"
 }

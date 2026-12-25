@@ -36,7 +36,27 @@ Use `WT_PATH`, never a variable named `path` (zsh ties it to `PATH`). Stop when:
 - `BRANCH` is empty (detached HEAD) or equals `MAIN` — there is nothing to merge;
 - the branch's worktree has uncommitted changes (`git -C "$WT_PATH" status --porcelain`) — show them, the
   user decides whether they belong in a commit first;
-- `git rev-list --count origin/$MAIN..$BRANCH` is 0 — already merged, go straight to step 5.
+- the branch is already merged — go straight to step 5. Counting its commits is not enough: a squash merge leaves
+  them outside main, and a re-run after the pipeline would rebase and open a second request. Use this check:
+
+```bash
+is_merged() {
+  TIP=$(git -C "$MAIN_REPO" rev-parse "refs/heads/$BRANCH") || return 1
+  # Fast-forward: the commits are on main.
+  git -C "$MAIN_REPO" merge-base --is-ancestor "$TIP" "origin/$MAIN" && return 0
+  # Squash: merging the branch into main changes nothing.
+  [ "$(git -C "$MAIN_REPO" merge-tree --write-tree "origin/$MAIN" "$TIP" 2>/dev/null | head -1)" = \
+    "$(git -C "$MAIN_REPO" rev-parse "origin/$MAIN^{tree}")" ] && return 0
+  # Squash, and main has changed the same lines since: a merged request into main whose head is this very commit.
+  case "$(git -C "$MAIN_REPO" remote get-url origin)" in
+    *github.com*) (cd "$MAIN_REPO" && gh pr list --state merged --head "$BRANCH" --base "$MAIN" \
+      --json headRefOid --jq '.[].headRefOid') ;;
+    *) (cd "$MAIN_REPO" && glab api -X GET "projects/:id/merge_requests" -f state=merged \
+      -f source_branch="$BRANCH" -f target_branch="$MAIN" | jq -r '.[].sha') ;;
+  esac | grep -qx "$TIP"
+}
+is_merged && echo MERGED || echo NOT-MERGED
+```
 
 ## 2. Check the commits
 
@@ -106,16 +126,8 @@ offer the default mode; changing branch protection is not this skill's job.
 
 ## 5. Clean up
 
-Only after the branch's changes are proven to be on `origin/$MAIN`. Fetch first, then:
-
-```bash
-git -C "$MAIN_REPO" fetch origin --prune --quiet
-# Fast-forward: the branch is an ancestor. Squash: merging it into main changes nothing.
-git -C "$MAIN_REPO" merge-base --is-ancestor "$BRANCH" "origin/$MAIN" \
-  || [ "$(git -C "$MAIN_REPO" merge-tree --write-tree "origin/$MAIN" "$BRANCH" | head -1)" = \
-       "$(git -C "$MAIN_REPO" rev-parse "origin/$MAIN^{tree}")" ] \
-  || echo NOT-MERGED
-```
+Only after the branch's changes are proven to be on `origin/$MAIN`: `git -C "$MAIN_REPO" fetch origin --prune --quiet`,
+then the `is_merged` check of step 1 again.
 
 `NOT-MERGED` → stop, delete nothing. Otherwise, in this order:
 

@@ -61,6 +61,17 @@ fi
 MERGED=0
 [ "$(git -C "$MAIN_REPO" merge-tree --write-tree "$CMP" "$branch" 2>/dev/null | head -1)" = \
   "$(git -C "$MAIN_REPO" rev-parse "$CMP^{tree}")" ] && MERGED=1
+
+# Once the base changes the same lines again, that check fails for a squashed branch too. The request still
+# proves it: merged into the base, with this very commit as its head (a later commit is not covered).
+if [ "$MERGED" -eq 0 ]; then
+  case "$(git -C "$MAIN_REPO" remote get-url origin 2>/dev/null)" in
+    *github.com*) (cd "$MAIN_REPO" && gh pr list --state merged --head "$branch" --base "$base_branch" \
+      --json headRefOid --jq '.[].headRefOid') ;;
+    *gitlab*) (cd "$MAIN_REPO" && glab api -X GET "projects/:id/merge_requests" -f state=merged \
+      -f source_branch="$branch" -f target_branch="$base_branch" | jq -r '.[].sha') ;;
+  esac 2>/dev/null | grep -qx "$(git -C "$MAIN_REPO" rev-parse "refs/heads/$branch")" && MERGED=1
+fi
 ```
 
 Steps 4 and 6 both use `CMP` and `MERGED`, so compute them even when step 4 is skipped.
